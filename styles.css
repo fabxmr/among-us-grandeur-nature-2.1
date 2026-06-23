@@ -2170,7 +2170,8 @@
     width: 100%;
     align-content: center;
   }
-  .print-page.pancartes-recto .pancarte-big {
+  .print-page.pancartes-recto .pancarte-big,
+  .print-page.pancartes-verso .pancarte-big {
     width: 100% !important;
     height: 130mm !important;
     min-height: 130mm !important;
@@ -2178,54 +2179,6 @@
     margin: 0 !important;
   }
 
-  /* Verso pancartes : zones colorees (vert top / rouge bottom) avec card-back transparent dessus */
-  .print-page.pancartes-verso .pancarte-back-zone {
-    width: 100%;
-    height: 130mm;
-    position: relative;
-    overflow: hidden;
-  }
-  .print-page.pancartes-verso .pancarte-back-zone.libre {
-    background: linear-gradient(160deg, #082212, #041a08);
-  }
-  .print-page.pancartes-verso .pancarte-back-zone.sabotee {
-    background: linear-gradient(160deg, #240810, #100408);
-  }
-  .print-page.pancartes-verso .pancarte-back-zone .card-back {
-    width: 100% !important;
-    height: 100% !important;
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    margin: 0 !important;
-  }
-  .print-page.pancartes-verso .pancarte-back-zone .card-back::before { display: none !important; }
-  .print-page.pancartes-verso .card-back-icon {
-    width: 180px !important;
-    height: 180px !important;
-  }
-  .print-page.pancartes-verso .card-back-logo-top {
-    font-size: 32px !important;
-    letter-spacing: 10px !important;
-  }
-  .print-page.pancartes-verso .card-back-logo-bottom {
-    font-size: 18px !important;
-  }
-  .print-page.pancartes-verso .pancarte-back-zone.libre .card-back-logo {
-    color: var(--neon-green) !important;
-    text-shadow: 0 0 16px rgba(76, 255, 157, .6), 0 0 32px rgba(76, 255, 157, .35) !important;
-  }
-  .print-page.pancartes-verso .pancarte-back-zone.libre .card-back-icon {
-    filter: drop-shadow(0 0 16px rgba(76, 255, 157, .6)) !important;
-  }
-  .print-page.pancartes-verso .pancarte-back-zone.sabotee .card-back-logo {
-    color: var(--neon-red) !important;
-    text-shadow: 0 0 16px rgba(255, 56, 96, .6), 0 0 32px rgba(255, 56, 96, .35) !important;
-  }
-  .print-page.pancartes-verso .pancarte-back-zone.sabotee .card-back-icon {
-    filter: drop-shadow(0 0 16px rgba(255, 56, 96, .6)) !important;
-  }
 
   /* ═══════════ ONGLET IMPRESSIONS — SOUS-TABS ═══════════ */
   .subtab-nav {
@@ -2443,22 +2396,6 @@
       min-height: 130mm !important;
       margin: 0 !important;
     }
-    #tab-pancartes-print.print-active .pancarte-back-zone {
-      width: 100% !important; height: 130mm !important;
-    }
-    #tab-pancartes-print.print-active .pancarte-back-zone.libre {
-      background: linear-gradient(160deg, #082212, #041a08) !important;
-    }
-    #tab-pancartes-print.print-active .pancarte-back-zone.sabotee {
-      background: linear-gradient(160deg, #240810, #100408) !important;
-    }
-    #tab-pancartes-print.print-active .pancarte-back-zone .card-back {
-      width: 100% !important; height: 100% !important;
-      background: transparent !important;
-      border: none !important; border-radius: 0 !important; box-shadow: none !important;
-      margin: 0 !important;
-    }
-    #tab-pancartes-print.print-active .pancarte-back-zone .card-back::before { display: none !important; }
     #tab-print.print-active .print-page.verso .card-back {
       width: 67mm !important; height: 94mm !important;
       margin: 0 !important;

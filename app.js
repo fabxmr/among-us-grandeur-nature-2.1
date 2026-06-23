@@ -1206,22 +1206,23 @@ function buildPancartesPrintPages() {
 
   const libreHTML   = sourceLibre.outerHTML;
   const saboteeHTML = sourceSabotee.outerHTML;
-  const greenBack = backCardHTMLColored('#4cff9d'); // var(--neon-green)
-  const redBack   = backCardHTMLColored('#ff3860'); // var(--neon-red)
 
+  // Pancarte recto/verso : LIBRE (vert) au recto, SABOTEE (rouge) au dos.
+  // 2 exemplaires par feuille -> 2 pancartes flippables (vert devant / rouge derriere).
+  // Les 2 emplacements sont identiques, donc l'alignement marche en reliure bord long OU court.
   container.innerHTML = `
     <div class="print-page pancartes-recto">
       <div class="print-page-label">RECTO PANCARTES</div>
       <div class="pancartes-print-grid">
         ${libreHTML}
-        ${saboteeHTML}
+        ${libreHTML}
       </div>
     </div>
     <div class="print-page pancartes-verso">
       <div class="print-page-label">VERSO PANCARTES</div>
       <div class="pancartes-print-grid">
-        <div class="pancarte-back-zone libre">${greenBack}</div>
-        <div class="pancarte-back-zone sabotee">${redBack}</div>
+        ${saboteeHTML}
+        ${saboteeHTML}
       </div>
     </div>
   `;
