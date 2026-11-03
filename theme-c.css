@@ -327,7 +327,10 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 /* Présentation des cartes : tout tient dans l'écran, sans défilement.
    Les colonnes et la taille des cartes sont calculées par fitCardsGrid() (app.js). */
 #tab-all { padding-bottom: 16px; }
-#all-grid { gap: clamp(14px, 2.6vw, 36px); justify-content: center; }
+/* Même taille de carte dans les trois modes (--card-w), cartes centrées dans la
+   largeur et, par une marge haute calculée, dans la hauteur */
+#all-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 2.6vw, 36px); }
+#all-grid .role-slot { width: min(var(--card-w, 190px), 100%); }
 /* Une carte neutre par rôle (personnage gris, missions sans numéros), et dessous
    le nombre de cartes de ce rôle */
 .role-slot { display: flex; flex-direction: column; }

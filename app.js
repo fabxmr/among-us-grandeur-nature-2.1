@@ -210,7 +210,6 @@ function getCardSet(mode) {
 // POPULATE GRIDS
 // ═══════════════════════════════════════════════════
 function populateGrids() {
-  const cards = getCardSet(getCurrentMode());
   // Onglet Cartes : une carte par role, sans missions, avec le nombre de cartes du
   // role (choix de Fabrice). Impostor en rouge, Crewmate d'une couleur au hasard,
   // les autres dans leur couleur. Le detail est dans le livret (« Qui a quoi »).
@@ -221,24 +220,32 @@ function populateGrids() {
     engineer: engineerData.color,
     angel:    angelData.color,
   };
-  const roles = ['crewmate', 'impostor', 'sheriff', 'engineer', 'angel']
-    .map(type => ({ type, n: cards.filter(c => c.type === type).length })).filter(r => r.n);
-  document.getElementById('all-grid').innerHTML = roles.map(r => `<div class="role-slot">${buildCard(r.type, look[r.type])}
+  document.getElementById('all-grid').innerHTML = rolesOf(getCurrentMode()).map(r => `<div class="role-slot">${buildCard(r.type, look[r.type])}
     <div class="role-count">${r.type === 'angel' ? 'Option' : '× ' + r.n}</div></div>`).join('');
   fitCardsGrid();
 }
 
-// Presentation des cartes sans defilement (demande de Fabrice) : on essaie
-// chaque nombre de colonnes et on garde celui qui donne les plus grandes cartes
-// dans la place restante sous le titre.
+// Roles d'un mode, dans l'ordre de l'onglet Cartes, avec leur nombre de cartes
+const ROLE_ORDER = ['crewmate', 'impostor', 'sheriff', 'engineer', 'angel'];
+function rolesOf(mode) {
+  const cards = getCardSet(mode);
+  return ROLE_ORDER.map(type => ({ type, n: cards.filter(c => c.type === type).length })).filter(r => r.n);
+}
+
+// Presentation des cartes sans defilement (demande de Fabrice) : on essaie chaque
+// nombre de colonnes et on garde la plus grande taille de carte qui tient sous le
+// titre. Meme taille dans les trois modes (a 8 joueurs, elles etaient enormes) :
+// elle est calculee pour le mode qui a le plus de roles (16 joueurs, 5 cartes),
+// puis les cartes sont centrees dans la place libre.
 const CARD_RATIO = 60 / 88;
-const CARD_MAX_W = 400;    // avec 2 a 5 cartes, elles resteraient sinon geantes
+const CARD_MAX_W = 400;
 function fitCardsGrid() {
   const sect = document.getElementById('tab-all');
   const grid = document.getElementById('all-grid');
   if (IS_PRINT_FRAME || !sect || !grid || !sect.classList.contains('active')) return;
-  const n = grid.children.length;
-  if (!n) return;
+  const n = Math.max(...MODE_NUMBERS.map(m => rolesOf(m).length));
+  if (!grid.children.length) return;
+  grid.style.paddingTop = '0px';
   const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
   const width = grid.clientWidth;
   // Sous chaque carte : le nombre de cartes du role
@@ -247,14 +254,15 @@ function fitCardsGrid() {
   // 6 px : l'ombre sous la derniere rangee de cartes
   const height = window.innerHeight - grid.getBoundingClientRect().top
     - parseFloat(getComputedStyle(sect).paddingBottom) - 6;
-  let best = { cols: 1, w: 0 };
+  let best = 0;
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols);
-    const w = Math.min((width - gap * (cols - 1)) / cols, ((height - gap * (rows - 1)) / rows - extra) * CARD_RATIO, CARD_MAX_W);
-    if (w > best.w + 0.5) best = { cols, w };
+    best = Math.max(best, Math.min((width - gap * (cols - 1)) / cols, ((height - gap * (rows - 1)) / rows - extra) * CARD_RATIO, CARD_MAX_W));
   }
-  // minmax(0, …) : jamais plus large que l'écran, même un instant (sinon un téléphone dézoome)
-  grid.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, ${Math.floor(best.w)}px))`;
+  grid.style.setProperty('--card-w', Math.floor(best) + 'px');
+  // Centrage vertical : la moitie de la place libre au-dessus des cartes. Un
+  // padding et non une marge, qui fusionnerait avec celle de la phrase au-dessus.
+  grid.style.paddingTop = Math.max(0, Math.floor((height - grid.offsetHeight) / 2)) + 'px';
 }
 
 // Dos de carte : personnage gris dans un medaillon (le fond raye est porte par la page)
