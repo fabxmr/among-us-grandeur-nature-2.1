@@ -1,15 +1,21 @@
 {
-  "name": "Among Us — Grandeur Nature",
+  "name": "Among Us",
   "short_name": "Among Us",
-  "description": "Cartes 16 joueurs : rôles, règles, quests, sabotage, défis.",
+  "description": "Among Us en vrai, de 8 à 16 joueurs : rôles, règles, défis et suivi de partie.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
-  "background_color": "#0a0e1a",
-  "theme_color": "#0a0e1a",
+  "display": "fullscreen",
+  "background_color": "#162447",
+  "theme_color": "#22355a",
   "orientation": "any",
   "lang": "fr",
   "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "icon-512.svg",
       "sizes": "any",

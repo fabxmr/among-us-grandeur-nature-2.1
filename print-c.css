@@ -1,0 +1,432 @@
+/* ═══════════════════════════════════════════════════════════════════
+   AMONG US GRANDEUR NATURE · Impressions (style « Réunion d'urgence »)
+   Chargée seulement dans l'aperçu d'impression (iframe ?apercu=…).
+   Fond blanc, contours épais, peu d'encre. Format des pages : A4 portrait.
+     Cartes de rôle  : 9 par page (60 × 88 mm), dos commun
+     Défis           : 2 par page, paysage A5 (190 × 130 mm), à accrocher au mur
+     Pancartes       : 2 par page (190 × 130 mm), LIBRE au recto, SABOTÉE au dos
+     Livret          : pages A4
+═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --ink: #141a26;
+  --muted: #66748a;
+  --line: #141a261c;
+  --E: #f2545b;
+  --R: #3d8bfd;
+  --green: #4fd15a;
+  --red: #ff4d5e;
+  --yellow: #ffcf3a;
+  --cyan: #39c6e0;
+  --lilac: #a98bff;
+  --orange: #ff9b3d;
+  --purple: #9b6bff;
+  --pink: #ff6fb5;
+  --ol: 2.5px 0 0 #141a26, -2.5px 0 0 #141a26, 0 2.5px 0 #141a26, 0 -2.5px 0 #141a26,
+        1.8px 1.8px 0 #141a26, -1.8px -1.8px 0 #141a26, 1.8px -1.8px 0 #141a26, -1.8px 1.8px 0 #141a26;
+  --ol-sm: 1.4px 0 0 #141a26, -1.4px 0 0 #141a26, 0 1.4px 0 #141a26, 0 -1.4px 0 #141a26,
+           1px 1px 0 #141a26, -1px -1px 0 #141a26, 1px -1px 0 #141a26, -1px 1px 0 #141a26;
+  --ol-lg: 4px 0 0 #141a26, -4px 0 0 #141a26, 0 4px 0 #141a26, 0 -4px 0 #141a26,
+           3px 3px 0 #141a26, -3px -3px 0 #141a26, 3px -3px 0 #141a26, -3px 3px 0 #141a26;
+}
+
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; }
+body { background: #e9edf2; color: var(--ink); font: 600 10pt/1.4 'Nunito', sans-serif; }
+body { -webkit-user-select: none; user-select: none; }
+h1, h2, h3, h4, p { margin: 0; }
+
+.subtab { display: none; }
+.subtab.active { display: block; }
+#tab-impressions { padding: 16px 0 24px !important; }
+
+/* ── Pages (aperçu : feuilles sur fond gris) ──────────────────────── */
+.print-pages-container { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.print-page {
+  position: relative; overflow: hidden;
+  width: 210mm; height: 297mm;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff; box-shadow: 0 4px 18px #0002;
+}
+.print-page-label {
+  position: absolute; top: 4mm; left: 0; right: 0; text-align: center;
+  font: 700 8pt 'Fredoka', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #a3aec0;
+}
+
+/* ── Cartes de rôle : 3 × 3 par page ──────────────────────────────── */
+.print-grid { display: grid; grid-template-columns: repeat(3, 60mm); grid-auto-rows: 88mm; gap: 4mm; }
+
+.card.style-c { --tint: #4fd15a24; width: 60mm; height: 88mm; container-type: inline-size; }
+.card.style-c.impostor { --tint: #ff4d5e22; }
+.card.style-c.sheriff  { --tint: #ffcf3a33; }
+.card.style-c.engineer { --tint: #39c6e02b; }
+.card.style-c.angel    { --tint: #a98bff2b; }
+.card.style-c .card-inner { width: 100%; height: 100%; }
+.card.style-c .card-explain { display: none; }
+.card.style-c .card-front {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  background: #fff; border: 1mm solid var(--ink); border-radius: 4mm; overflow: hidden;
+}
+.card-band {
+  flex: none; height: 15%; display: grid; place-items: center;
+  border-bottom: 1mm solid var(--ink);
+  color: #fff; text-shadow: var(--ol);
+  font: 700 10.5cqw 'Fredoka', sans-serif; letter-spacing: .05em;
+}
+.card.angel .card-band { font-size: 9cqw; }
+.card.crewmate .card-band { background: var(--green); }
+.card.impostor .card-band { background: var(--red); }
+.card.sheriff  .card-band { background: var(--yellow); }
+.card.engineer .card-band { background: var(--cyan); }
+.card.angel    .card-band { background: var(--lilac); }
+.card-art { flex: 1; position: relative; display: grid; place-items: center; min-height: 0; }
+.card-art::before { content: ''; position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--tint); }
+.card-art svg { position: relative; width: 50%; display: block; }
+.card.sheriff .card-art svg, .card.engineer .card-art svg { width: 52%; }
+.card.angel .card-art svg { width: 60%; }
+.card-foot { padding: 0 6cqw 6cqw; }
+.card-name { display: flex; align-items: center; gap: 3cqw; font: 700 7cqw 'Fredoka', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.card-name i { flex: none; width: 6.5cqw; height: 6.5cqw; border-radius: 50%; border: .7mm solid var(--ink); }
+.card-lbl { margin: 3cqw 0 2.5cqw; font: 800 4.2cqw 'Nunito', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.card.style-c .missions-nums { display: flex; gap: 3cqw; }
+.card.style-c .mission-num {
+  flex: 1; height: 14cqw; display: grid; place-items: center;
+  border: .7mm solid var(--ink); border-radius: 4cqw;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 7cqw 'Fredoka', sans-serif;
+}
+.mission-num.etage { background: var(--E); }
+.mission-num.rdc   { background: var(--R); }
+
+/* Dos commun : rayures claires + personnage dans un médaillon */
+.card-back.style-c {
+  width: 60mm; height: 88mm;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm;
+  border: 1mm solid var(--ink); border-radius: 4mm;
+  background: repeating-linear-gradient(135deg, #eef1f5 0 2.6mm, #fff 2.6mm 5.2mm);
+}
+.back-medal {
+  width: 34mm; height: 34mm; border-radius: 50%; border: 1mm solid var(--ink); background: #fff;
+  display: grid; place-items: center;
+}
+.back-medal svg { width: 19mm; display: block; }
+.back-title { padding: 0 2mm; border-radius: 2mm; background: #fff; font: 700 15pt 'Fredoka', sans-serif; letter-spacing: .06em; }
+.back-sub { padding: .4mm 2mm; border-radius: 1.5mm; background: #fff; font: 800 7pt 'Nunito', sans-serif; letter-spacing: .4em; color: var(--muted); }
+
+/* ── Défis : 2 par page, paysage ──────────────────────────────────── */
+.defi-print-grid { display: grid; grid-template-columns: 190mm; grid-auto-rows: 130mm; gap: 8mm; }
+.defi-card.style-c {
+  container-type: inline-size;
+  width: 100%; height: 100%;
+  display: grid; grid-template-columns: 30% 1fr;
+  background: #fff; border: 1.1mm solid var(--ink); border-radius: 6mm; overflow: hidden;
+}
+.defi-side {
+  border-right: 1.1mm solid var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw;
+  color: #fff;
+}
+.defi-card.red .defi-side   { background: var(--E); }
+.defi-card.blue .defi-side  { background: var(--R); }
+.defi-side small { font: 700 3.6cqw 'Fredoka', sans-serif; letter-spacing: .2em; text-shadow: var(--ol-sm); }
+.defi-side b { font: 700 15cqw/1 'Fredoka', sans-serif; text-shadow: var(--ol-lg); }
+.defi-side span {
+  margin-top: 1.6cqw; padding: .8cqw 2cqw;
+  background: #fff; color: var(--ink); border: .8mm solid var(--ink); border-radius: 2mm;
+  font: 800 2.6cqw 'Nunito', sans-serif; letter-spacing: .14em;
+}
+.defi-main { display: flex; flex-direction: column; min-width: 0; }
+.defi-card.style-c .defi-text {
+  flex: 1; display: flex; align-items: center;
+  padding: 3cqw 6cqw 2cqw;
+  font: 800 4.8cqw/1.35 'Nunito', sans-serif;
+}
+.defi-card.style-c.long .defi-text { font-size: 3.8cqw; line-height: 1.32; }
+.defi-ft {
+  height: 9cqw; margin: 0 6cqw; border-top: .8mm dashed #c5ceda;
+  display: flex; align-items: center; gap: 1.6cqw;
+  font: 800 2.2cqw 'Nunito', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+}
+.defi-ft svg { width: 4cqw; flex: none; }
+
+/* Dos des défis : rayures teintées + médaillon */
+.defi-back.style-c {
+  width: 100%; height: 100%;
+  display: grid; place-items: center;
+  border: 1.1mm solid var(--ink); border-radius: 6mm;
+}
+.defi-back.red   { background: repeating-linear-gradient(135deg, #fde4e6 0 4mm, #fff 4mm 8mm); }
+.defi-back.blue  { background: repeating-linear-gradient(135deg, #e2ecff 0 4mm, #fff 4mm 8mm); }
+.defi-back-medal {
+  width: 52mm; height: 52mm; border-radius: 50%; border: 1.1mm solid var(--ink);
+  display: grid; place-items: center;
+  color: #fff; text-shadow: var(--ol); font: 700 20pt 'Fredoka', sans-serif; letter-spacing: .04em;
+}
+.defi-back.red .defi-back-medal   { background: var(--E); }
+.defi-back.blue .defi-back-medal  { background: var(--R); }
+
+/* ── Pancartes : 2 par page ───────────────────────────────────────── */
+.pancartes-print-grid { display: grid; grid-template-columns: 190mm; grid-auto-rows: 130mm; gap: 8mm; }
+.pancarte-c {
+  display: grid; grid-template-columns: 62mm 1fr; align-items: center; gap: 8mm;
+  padding: 0 12mm;
+  border: 1.4mm solid var(--ink); border-radius: 8mm;
+}
+.pancarte-c.libre   { background: var(--green); }
+.pancarte-c.sabotee { background: var(--red); }
+.pancarte-c svg { width: 60mm; display: block; }
+.pancarte-c-text b { display: block; font: 700 54pt/1 'Fredoka', sans-serif; color: #fff; letter-spacing: .02em; text-shadow: var(--ol-lg); white-space: nowrap; }
+.pancarte-c-text span {
+  display: inline-block; margin-top: 5mm; padding: 2mm 4mm;
+  background: #fff; border: 1mm solid var(--ink); border-radius: 3mm;
+  font: 800 13pt 'Nunito', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+}
+
+/* ── Livret (pages A4) ────────────────────────────────────────────── */
+.livret-book { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.livret-page {
+  position: relative; overflow: hidden;
+  width: 210mm; height: 297mm; padding: 22mm 20mm 24mm;
+  background: #fff; box-shadow: 0 4px 18px #0002;
+  font-size: 10pt;
+}
+.livret-section-tag {
+  display: inline-block; padding: .8mm 3mm; border: .7mm solid var(--ink); border-radius: 2mm;
+  background: var(--yellow); font: 700 8pt 'Fredoka', sans-serif; letter-spacing: .14em; text-transform: uppercase;
+}
+.livret-h { margin: 3mm 0 6mm; font: 700 24pt/1.1 'Fredoka', sans-serif; }
+.livret-page-num {
+  position: absolute; left: 0; right: 0; bottom: 10mm; text-align: center;
+  font: 700 9pt 'Fredoka', sans-serif; color: var(--muted); letter-spacing: .2em;
+}
+
+/* Couverture et dos */
+.livret-cover, .livret-back-cover {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6mm;
+  background: repeating-linear-gradient(135deg, #f2f5f9 0 6mm, #fff 6mm 12mm);
+}
+.lc-glyph, .lbc-glyph { display: none; }
+.livret-cover h1 { font: 700 64pt/1 'Fredoka', sans-serif; color: #fff; text-shadow: var(--ol-lg), 0 3mm 0 #141a26; letter-spacing: .02em; }
+.lc-sub { font: 700 16pt 'Fredoka', sans-serif; letter-spacing: .08em; }
+.lc-rule { width: 40mm; height: 2mm; border-radius: 1mm; background: var(--red); border: .6mm solid var(--ink); }
+.lc-meta {
+  padding: 1.5mm 5mm; border: .8mm solid var(--ink); border-radius: 3mm; background: var(--yellow);
+  font: 700 13pt 'Fredoka', sans-serif;
+}
+.lbc-quote { font: 700 30pt 'Fredoka', sans-serif; }
+.lbc-url { font: 800 10pt 'Nunito', sans-serif; color: var(--muted); letter-spacing: .06em; }
+
+/* Sommaire */
+#livret-toc-list { list-style: none; padding: 0; margin: 0; }
+#livret-toc-list li { border-bottom: .3mm solid var(--line); }
+#livret-toc-list a {
+  display: flex; justify-content: space-between; gap: 6mm; padding: 3mm 0;
+  color: var(--ink); text-decoration: none; font: 700 12pt 'Fredoka', sans-serif;
+}
+.toc-page { color: var(--muted); }
+
+/* Préparer la partie : le mode imprimé + liste à cocher */
+.prep-mode { display: flex; align-items: center; gap: 7mm; margin-bottom: 7mm; }
+.prep-count {
+  flex: none; width: 30mm; height: 30mm;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: .8mm solid var(--ink); border-radius: 4mm; background: var(--pink);
+  color: #fff; text-shadow: var(--ol); font: 700 30pt/1 'Fredoka', sans-serif;
+}
+.prep-count small { margin-top: 1mm; font: 700 9pt 'Fredoka', sans-serif; text-shadow: var(--ol-sm); }
+.prep-facts { display: flex; flex-direction: column; gap: 2mm; font-size: 11pt; }
+.prep-facts strong { font: 700 14pt 'Fredoka', sans-serif; }
+.prep-option { color: #7a4fe0; font-weight: 800; }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li {
+  position: relative; padding: 3.2mm 0 3.2mm 12mm;
+  border-bottom: .3mm solid var(--line); font-size: 11.5pt; font-weight: 700;
+}
+.checklist li:last-child { border-bottom: 0; }
+.checklist li::before {
+  content: ''; position: absolute; left: 0; top: 2.6mm;
+  width: 6.5mm; height: 6.5mm; border: .7mm solid var(--ink); border-radius: 1.6mm; background: #fff;
+}
+
+/* Pendant la partie : le rôle du maître du jeu */
+.during { display: grid; grid-template-columns: 38mm 1fr; margin: 0; border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; }
+.during dt { padding: 3.2mm 4mm; background: #eef3f8; border-bottom: .3mm solid var(--line); font: 700 11pt 'Fredoka', sans-serif; }
+.during dd { margin: 0; padding: 3.2mm 4mm; border-bottom: .3mm solid var(--line); font-size: 10.5pt; }
+.during dt:last-of-type, .during dd:last-of-type { border-bottom: 0; }
+
+/* Plan des missions : par étage, puis par salle */
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+.plan-floor { border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; }
+.plan-floor-title { padding: 2.5mm 4mm; border-bottom: .8mm solid var(--ink); color: #fff; text-shadow: var(--ol-sm); font: 700 13pt 'Fredoka', sans-serif; }
+.plan-floor.etage .plan-floor-title { background: var(--E); }
+.plan-floor.rdc .plan-floor-title { background: var(--R); }
+.plan-room { padding: 2.5mm 4mm 3mm; border-bottom: .3mm solid var(--line); }
+.plan-room:last-child { border-bottom: 0; }
+.plan-room-name { margin-bottom: 1.5mm; font: 700 11pt 'Fredoka', sans-serif; }
+.plan-line { display: flex; align-items: center; gap: 2.5mm; padding: .8mm 0; font-size: 10pt; font-weight: 700; }
+
+/* Pastilles de numéro de mission (plan, tableau, fiche Quests) */
+.plan-line .mission-num, .who-missions .mission-num, .qp-row .mission-num {
+  flex: none; display: inline-grid; place-items: center;
+  width: 9mm; height: 6mm; border: .6mm solid var(--ink); border-radius: 1.6mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 9pt 'Fredoka', sans-serif;
+}
+
+/* Qui a quoi */
+.who { width: 100%; border-collapse: separate; border-spacing: 0; border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; font-size: 10pt; }
+.who th { padding: 2.2mm 3mm; text-align: left; background: var(--ink); color: #fff; font: 700 9pt 'Fredoka', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.who td { padding: 1.6mm 3mm; border-top: .3mm solid var(--line); vertical-align: middle; }
+.who td small { display: block; margin-top: .6mm; color: var(--muted); font-size: 7.5pt; font-weight: 800; }
+.who-color { display: inline-flex; align-items: center; gap: 2mm; font: 700 10.5pt 'Fredoka', sans-serif; }
+.who-color i { width: 4.2mm; height: 4.2mm; border-radius: 50%; border: .5mm solid var(--ink); }
+.who-missions .mission-num { margin-right: 1.4mm; }
+.role-pill {
+  display: inline-block; padding: .4mm 2.4mm; border: .5mm solid var(--ink); border-radius: 1.6mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 8.5pt 'Fredoka', sans-serif; letter-spacing: .05em;
+}
+.role-pill.crewmate { background: var(--green); }
+.role-pill.impostor { background: var(--red); }
+.role-pill.sheriff  { background: var(--yellow); }
+.role-pill.engineer { background: var(--cyan); }
+.role-pill.angel    { background: var(--lilac); }
+
+/* Au dos : l'aide-mémoire, en grand */
+.livret-page.livret-back-cover { display: block; background: #fff; }
+#livret-memo .rules-list li { padding: 2.6mm 0 2.6mm 6mm; font-size: 11.5pt; }
+#livret-memo .rules-list li::before { top: 4mm; background: var(--cyan); }
+
+/* ── Fiche Quests (impression à part, pour les joueurs) ──────────── */
+.print-page.quests-page { align-items: stretch; justify-content: flex-start; padding: 18mm 14mm 14mm; }
+.qp { width: 100%; }
+.qp-title { margin-bottom: 3mm; font: 700 24pt 'Fredoka', sans-serif; }
+.qp-intro { margin-bottom: 7mm; font-size: 11pt; }
+.qp-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm 6mm; }
+.qp-row { display: flex; align-items: center; gap: 4mm; min-height: 15mm; padding: 0 4mm; border: .8mm solid var(--ink); border-radius: 3.5mm; }
+.qp-row .mission-num { width: 15mm; height: 8.5mm; border-width: .7mm; border-radius: 2.2mm; font-size: 12pt; }
+.qp-floor { font: 800 8pt 'Nunito', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.qp-boxes { margin-left: auto; display: flex; gap: 3mm; }
+.qp-boxes i { width: 9mm; height: 9mm; border: .8mm solid var(--ink); border-radius: 2.2mm; }
+.qp-tools { display: flex; flex-wrap: wrap; gap: 4mm; margin-top: 8mm; }
+.qp-tool { display: flex; align-items: center; gap: 3mm; padding: 3mm 4mm; border: .8mm solid var(--ink); border-radius: 3.5mm; font: 700 11pt 'Fredoka', sans-serif; }
+.qp-circles { display: flex; gap: 2mm; }
+.qp-circles i { width: 7mm; height: 7mm; border-radius: 50%; border: .8mm solid var(--ink); }
+
+/* Règles (sections clonées de l'écran) */
+.livret-page .rules-container { display: flex; flex-direction: column; gap: 5mm; }
+.rules-section { border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; background: #fff; }
+.rules-section-header {
+  padding: 2.2mm 4mm; border-bottom: .8mm solid var(--ink);
+  color: #fff; text-shadow: var(--ol-sm); font: 700 12pt 'Fredoka', sans-serif; letter-spacing: .04em;
+}
+.rules-section-header.blue   { background: var(--R); }
+.rules-section-header.orange { background: var(--orange); }
+.rules-section-header.green  { background: var(--green); }
+.rules-section-header.purple { background: var(--purple); }
+.rules-section-header.red    { background: var(--red); }
+.rules-section-header.cyan   { background: var(--cyan); }
+.rules-section-body { padding: 3mm 4mm; }
+.rules-section-body > p { margin: 0 0 2mm; }
+.rules-note { color: var(--muted); font-size: 9pt; }
+.rules-subhead { font: 700 10pt 'Fredoka', sans-serif; letter-spacing: .12em; margin: 3mm 0 1mm !important; }
+.rules-list { list-style: none; padding: 0; margin: 0 0 2mm; }
+.rules-list li { position: relative; padding: 1.2mm 0 1.2mm 5mm; border-bottom: .3mm solid var(--line); }
+.rules-list li:last-child { border-bottom: 0; }
+.rules-list li::before {
+  content: ''; position: absolute; left: .4mm; top: 2.6mm;
+  width: 2.2mm; height: 2.2mm; border-radius: 50%; border: .4mm solid var(--ink); background: var(--dot, #c5ceda);
+}
+.rules-list.orange { --dot: var(--orange); }
+.rules-list.blue   { --dot: var(--R); }
+.rules-list.green  { --dot: var(--green); }
+.rules-list.purple { --dot: var(--purple); }
+.rules-list.red    { --dot: var(--red); }
+.rules-list.cyan   { --dot: var(--cyan); }
+.rules-list.yellow { --dot: var(--yellow); }
+.kw-red { color: #d62f3e; font-weight: 800; }
+.kw-green { color: #1f9e37; font-weight: 800; }
+.kw-blue { color: #2a6fe0; font-weight: 800; }
+.kw-yellow { color: #a77a00; font-weight: 800; }
+.kw-cyan { color: #0f8aa3; font-weight: 800; }
+.kw-orange { color: #d9730d; font-weight: 800; }
+.kw-purple { color: #7a4fe0; font-weight: 800; }
+.kw-pink { color: #d6407f; font-weight: 800; }
+.rules-subhead.orange { color: #d9730d; }
+.rules-subhead.blue { color: #2a6fe0; }
+/* Dans le livret, pas de cadre dans un cadre (demande de Fabrice) : les rôles et les
+   conditions de victoire sont de simples colonnes, avec un titre de couleur. */
+.rules-roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 7mm; }
+.rules-role-title { font: 700 11pt 'Fredoka', sans-serif; }
+.rules-role-card.crewmate .rules-role-title { color: #1f9e37; }
+.rules-role-card.impostor .rules-role-title { color: #d62f3e; }
+.rules-role-card.sheriff  .rules-role-title { color: #a77a00; }
+.rules-role-card.engineer .rules-role-title { color: #0f8aa3; }
+.rules-role-card.angel    .rules-role-title { color: #7a4fe0; }
+.rules-role-text, .rules-role-card .rules-list { padding-top: 1mm; font-size: 9.5pt; }
+.rules-win-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 7mm; }
+.rules-win-card h4 { font: 700 11pt 'Fredoka', sans-serif; }
+.rules-win-card.crew h4 { color: #1f9e37; }
+.rules-win-card.impostor h4 { color: #d62f3e; }
+body:not(.mode-16) .only-16 { display: none !important; }
+
+/* Règles spéciales */
+.livret-page .sabotage-container { display: flex; flex-direction: column; gap: 5mm; }
+.sabotage-card { border: .8mm solid var(--ink); border-radius: 4mm; padding: 3mm 4mm; }
+.sabotage-card .tag {
+  display: inline-block; padding: .6mm 2.5mm; border: .6mm solid var(--ink); border-radius: 2mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 9pt 'Fredoka', sans-serif; letter-spacing: .08em;
+}
+.tag.purple { background: var(--purple); }
+.tag.cyan   { background: var(--cyan); }
+.tag.lilac  { background: var(--lilac); }
+.sabotage-card h3 { font: 700 12pt 'Fredoka', sans-serif; margin: 2mm 0 1mm; }
+.sabotage-card h4 { font: 700 9pt 'Fredoka', sans-serif; margin: 2.5mm 0 1mm; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.sabotage-card ul { margin: 0; padding-left: 5mm; }
+.sabotage-card li { margin: .6mm 0; }
+.pancarte-demo { display: flex; gap: 3mm; margin: 2mm 0; }
+.pancarte {
+  display: inline-flex; align-items: center; gap: 1.5mm; padding: 1mm 3mm;
+  border: .6mm solid var(--ink); border-radius: 2mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 9pt 'Fredoka', sans-serif;
+}
+.pancarte.open { background: var(--green); }
+.pancarte.saboted { background: var(--red); }
+.pancarte svg { width: 4mm; height: 4mm; }
+.rules-note { margin-top: 2mm; }
+
+/* Cartes de rôle dans le livret : 2 × 2 par page */
+.livret-cards-grid { display: grid; grid-template-columns: repeat(2, 72mm); grid-auto-rows: 105.6mm; justify-content: center; gap: 8mm 10mm; }
+.livret-cards-grid .card.style-c { width: 72mm; height: 105.6mm; }
+
+/* ── Impression ───────────────────────────────────────────────────── */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body { background: #fff !important; zoom: 1 !important; }
+  #tab-impressions { padding: 0 !important; }
+  .print-pages-container, .livret-book { display: block !important; gap: 0 !important; }
+  .print-page, .livret-page {
+    box-shadow: none !important; margin: 0 !important;
+    break-after: page; page-break-after: always;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .print-page:last-child, .livret-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-page-label { display: none !important; }
+}
+
+/* Ange gardien (16 joueurs) : pas de page à lui, il est présenté avec les autres
+   rôles, sur toute la largeur, sous le Sheriff et l'Ingénieur */
+.livret-page .rules-role-card.angel { grid-column: 1 / -1; }
+
+/* ── Versos : aucun contour (règle reprise de l'ancien style néon) ──────────────────
+   Le recto et le verso ne tombent jamais exactement l'un sur l'autre à
+   l'impression. Au verso : ni contour ni coin arrondi, et un fond continu sur
+   toute la page, pour qu'un décalage ne se voie pas à la découpe. Le recto
+   garde ses contours, qui servent de guide pour couper. */
+.print-page.verso { background: repeating-linear-gradient(135deg, #eef1f5 0 2.6mm, #fff 2.6mm 5.2mm); }
+.print-page.verso .card-back.style-c { border: none; border-radius: 0; background: transparent; }
+
+.print-page.defi-verso-red   { background: repeating-linear-gradient(135deg, #fde4e6 0 4mm, #fff 4mm 8mm); }
+.print-page.defi-verso-blue  { background: repeating-linear-gradient(135deg, #e2ecff 0 4mm, #fff 4mm 8mm); }
+.print-page.defi-verso .defi-back.style-c { border: none; border-radius: 0; background: transparent; }
+
+/* Pancartes : le verso déborde de 3 mm de chaque côté, sans contour */
+.print-page.pancartes-verso .pancarte-c { margin: -3mm; border: none; border-radius: 0; padding: 0 15mm; }

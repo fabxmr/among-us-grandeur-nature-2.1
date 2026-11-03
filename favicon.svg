@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#0a0e1a"/>
-  <!-- Backpack -->
-  <rect x="11" y="22" width="9" height="22" rx="3" fill="#8B1A1A" stroke="#5C0F0F" stroke-width="1.5"/>
-  <!-- Body -->
-  <path d="M22 22 Q22 12 32 12 Q44 12 44 22 V42 Q47 42 47 48 V58 H39 V52 H26 V58 H18 V48 Q18 42 22 42 Z" fill="#E74C3C" stroke="#8B1A1A" stroke-width="2"/>
-  <!-- Visor -->
-  <path d="M27 18 Q24 18 24 22 V27 Q24 30 27 30 H42 Q45 30 45 27 V22 Q45 18 42 18 Z" fill="#7BC9E8" stroke="#1F4E5F" stroke-width="1.5"/>
-  <!-- Visor highlight -->
-  <ellipse cx="40" cy="22" rx="2.5" ry="1.5" fill="#fff" opacity="0.7"/>
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#162447"/><stop offset=".58" stop-color="#1f3a6e"/><stop offset="1" stop-color="#2b4d8a"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14" fill="url(#sky)"/>
+  <svg x="9" y="5" width="46" height="57" viewBox="0 0 100 124">
+    
+    <path d="M24 50 L15 50 C10.5 50 8 53 8 58 L8 88 C8 93 10.5 96 15 96 L24 96 Z" fill="#b73743" stroke="#141a26" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M22 44 C22 22 36 12 51 12 C66 12 80 22 80 44 L80 108 C80 113 77 116 72 116 L62 116 C58 116 56 113 56 109 L56 104 L46 104 L46 109 C46 113 44 116 40 116 L30 116 C25 116 22 113 22 108 Z" fill="#ff4d5e"/>
+    <path d="M22 80 C34 94 58 98 80 90 L80 108 C80 113 77 116 72 116 L62 116 C58 116 56 113 56 109 L56 104 L46 104 L46 109 C46 113 44 116 40 116 L30 116 C25 116 22 113 22 108 Z" fill="#b73743"/>
+    <path d="M22 44 C22 22 36 12 51 12 C66 12 80 22 80 44 L80 108 C80 113 77 116 72 116 L62 116 C58 116 56 113 56 109 L56 104 L46 104 L46 109 C46 113 44 116 40 116 L30 116 C25 116 22 113 22 108 Z" fill="none" stroke="#141a26" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="44" y="25" width="44" height="25" rx="12.5" fill="#98d3e6" stroke="#141a26" stroke-width="5"/>
+    <rect x="47" y="38" width="38" height="9" rx="4.5" fill="#5b9fb8"/>
+    <rect x="62" y="29.5" width="15" height="6" rx="3" fill="#fff" opacity=".92"/>
+    
+  </svg>
 </svg>

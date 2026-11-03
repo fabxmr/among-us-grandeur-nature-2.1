@@ -5,303 +5,71 @@
 // Missions are distributed so each is covered ~3 times across all players
 // 16 missions total
 
+// Les missions de chaque carte sont dans MISSIONS_BY_MODE (une table par mode).
 const crewmatesData = [
-  { color: { name: 'Violet',     hex: '#9B59B6', body: '#7D3C98' }, missions: [1, 5, 15]   },
-  { color: { name: 'Jaune',      hex: '#F1C40F', body: '#B7950B' }, missions: [11, 12, 14] },
-  { color: { name: 'Cyan',       hex: '#1ABC9C', body: '#148F77' }, missions: [4, 11, 14]  },
-  { color: { name: 'Noir',       hex: '#555566', body: '#333344' }, missions: [12, 15, 16] },
-  { color: { name: 'Gris',       hex: '#95A5A6', body: '#717D7E' }, missions: [7, 13, 15]  },
-  { color: { name: 'Bleu',       hex: '#2980B9', body: '#1F618D' }, missions: [2, 3, 10]   },
-  { color: { name: 'Marron',     hex: '#A04000', body: '#784212' }, missions: [3, 9, 16]   },
-  { color: { name: 'Lilas',      hex: '#AF7AC5', body: '#8E44AD' }, missions: [2, 11, 16]  },
-  { color: { name: 'Saumon',     hex: '#FA8072', body: '#D86A5C' }, missions: [3, 5, 6]    },
-  { color: { name: 'Vert foncé', hex: '#1a6b3a', body: '#145230' }, missions: [7, 8, 10]   },
-  { color: { name: 'Bleu nuit',  hex: '#1a3a6b', body: '#122a52' }, missions: [1, 5, 12]   },
+  { color: { name: 'Violet',     hex: '#9B59B6' } },
+  { color: { name: 'Jaune',      hex: '#F1C40F' } },
+  { color: { name: 'Cyan',       hex: '#1ABC9C' } },
+  { color: { name: 'Noir',       hex: '#555566' } },
+  { color: { name: 'Gris',       hex: '#95A5A6' } },
+  { color: { name: 'Bleu',       hex: '#2980B9' } },
+  { color: { name: 'Marron',     hex: '#A04000' } },
+  { color: { name: 'Lilas',      hex: '#AF7AC5' } },
+  { color: { name: 'Saumon',     hex: '#FA8072' } },
+  { color: { name: 'Vert foncé', hex: '#1a6b3a' } },
+  { color: { name: 'Bleu nuit',  hex: '#1a3a6b' } },
 ];
 
 const impostorsData = [
-  { color: { name: 'Bordeaux', hex: '#8B1A1A', body: '#6B1010' }, missions: [4, 6, 8]   },
-  { color: { name: 'Cramoisi', hex: '#B22222', body: '#8B1414' }, missions: [1, 13, 14] },
-  { color: { name: 'Écarlate', hex: '#CC1100', body: '#990D00' }, missions: [2, 4, 10]  },
+  { color: { name: 'Bordeaux', hex: '#8B1A1A' } },
+  { color: { name: 'Cramoisi', hex: '#B22222' } },
+  { color: { name: 'Écarlate', hex: '#CC1100' } },
 ];
 
-const sheriffData = {
-  color: { name: 'Marron', hex: '#C68642', body: '#A0522D' },
-  missions: [7, 9, 13],
+const sheriffData  = { color: { name: 'Caramel', hex: '#C68642' } };
+const engineerData = { color: { name: 'Acier',   hex: '#4A90D9' } };
+
+// Ange gardien (option a 16 joueurs, regles fixees avec Fabrice le 2026-11-03) :
+// il remplace la carte du Crewmate Gris et garde ses missions, mais il est Blanc.
+// En mourant, il benit un joueur, protege au prochain vote (une fois par partie).
+const angelData = { color: { name: 'Blanc', hex: '#F4F6FB' } };
+const ANGEL_REPLACES = 4;   // rang du Crewmate Gris dans crewmatesData
+const ANGEL_MODE = 16;
+
+// Missions de chaque carte, par mode, dans l'ordre de distribution des cartes :
+// Crewmates, puis Impostors, puis Sheriff, puis Ingenieur (cf. populateGrids).
+// Tables calculees le 2026-11-03 (avec Fabrice) pour respecter, dans chaque mode :
+//   - 3 missions differentes par carte, chaque mission sur exactement 3 cartes ;
+//   - aucune mission commune entre deux Impostors (sinon ils se devinent) ;
+//   - au moins une mission a l'etage et une au RDC par carte ;
+//   - jamais deux missions de la meme salle sur une carte ;
+//   - deux cartes n'ont jamais plus d'une mission en commun.
+const MISSIONS_BY_MODE = {
+  8: [
+    [3, 7, 8], [1, 4, 5], [2, 3, 4], [5, 6, 8], [2, 5, 7], [1, 3, 6], [4, 6, 7],   // Crewmates
+    [1, 2, 8],                                                                    // Impostor
+  ],
+  12: [
+    [2, 3, 7], [6, 10, 11], [2, 5, 8], [1, 4, 9], [4, 6, 7], [1, 3, 8], [5, 11, 12], [9, 10, 12], [6, 8, 9], // Crewmates
+    [1, 2, 12], [5, 7, 10],                                                       // Impostors
+    [3, 4, 11],                                                                   // Sheriff
+  ],
+  16: [
+    [8, 13, 14], [2, 15, 16], [9, 10, 15], [1, 3, 6], [5, 6, 7], [2, 4, 5], [12, 13, 16], [7, 10, 11],
+    [2, 3, 12], [1, 4, 14], [5, 8, 11],                                           // Crewmates
+    [9, 11, 12], [1, 7, 8], [3, 10, 16],                                          // Impostors
+    [6, 14, 15],                                                                  // Sheriff
+    [4, 9, 13],                                                                   // Ingenieur
+  ],
 };
 
-const engineerData = {
-  color: { name: 'Acier', hex: '#4A90D9', body: '#2471A3' },
-  missions: [6, 8, 9],
-};
-
-// ═══════════════════════════════════════════════════
-// SVG CHARACTERS — Style authentique Among Us
-// ═══════════════════════════════════════════════════
-function crewmateSVG(bodyColor, helmetColor, isImpostor = false, isSheriff = false, isEngineer = false) {
-  // Darken body color for shadow
-  const shadow = darken(bodyColor, 0.35);
-  const highlight = lighten(bodyColor, 0.15);
-
-  // Finger "shhh" for impostor
-  const impostorFinger = isImpostor ? `
-    <!-- Main devant la visière (chut) -->
-    <g transform="translate(42, 38)">
-      <!-- Avant-bras -->
-      <path d="M 0 8 Q 2 2 5 0 L 10 -2 Q 13 0 12 4 L 10 10 Q 6 12 2 11 Z"
-            fill="${bodyColor}" stroke="${shadow}" stroke-width="1"/>
-      <!-- Doigt levé -->
-      <path d="M 10 -2 L 11 -12 Q 12 -14 13.5 -13 Q 15 -12 14 -10 L 13 -2 Z"
-            fill="${bodyColor}" stroke="${shadow}" stroke-width="1"/>
-      <!-- Ongle -->
-      <ellipse cx="12.5" cy="-11" rx="1" ry="1.5" fill="${shadow}" opacity="0.5"/>
-    </g>
-  ` : '';
-
-  // Sheriff — chapeau cowboy détaillé + étoile polie sur la poitrine
-  const sheriffHat = isSheriff ? `
-    <!-- Ombre projetée du chapeau -->
-    <ellipse cx="38" cy="23" rx="29" ry="1.8" fill="#000" opacity="0.28"/>
-    <!-- Chapeau de cowboy (agrandi) -->
-    <g transform="translate(38, 13) scale(1.3)">
-      <!-- Bord large incurvé -->
-      <path d="M -22 5
-               Q -22 3 -18 3
-               Q -10 2.8 0 3
-               Q 10 2.8 18 3
-               Q 22 3 22 5
-               Q 22 6.5 18 7
-               Q 0 8.5 -18 7
-               Q -22 6.5 -22 5 Z"
-            fill="#5C2C0F" stroke="#2d1404" stroke-width="0.7"/>
-      <!-- Couronne avec creux central (cattleman crease) -->
-      <path d="M -10 4
-               Q -11 -3 -7 -7
-               Q -3 -10 0 -10
-               Q 3 -10 7 -7
-               Q 11 -3 10 4 Z"
-            fill="#7B3D14" stroke="#2d1404" stroke-width="0.7"/>
-      <!-- Pince centrale -->
-      <path d="M 0 -8 L 0 4" stroke="#3d1d08" stroke-width="0.6" fill="none" opacity="0.7"/>
-      <!-- Reflet sur le cuir -->
-      <ellipse cx="-3" cy="-4" rx="2.5" ry="1.2" fill="#a26230" opacity="0.55"/>
-      <!-- Bande noire avec petite étoile dorée -->
-      <rect x="-10" y="2.2" width="20" height="2" fill="#1a0a04"/>
-      <polygon points="0,1.6 0.55,2.6 1.6,2.6 0.75,3.2 1.05,4.2 0,3.6 -1.05,4.2 -0.75,3.2 -1.6,2.6 -0.55,2.6"
-               fill="#FFD700"/>
-    </g>
-
-    <!-- Étoile de shérif (sur la poitrine) -->
-    <g transform="translate(38, 72)">
-      <!-- Ombre légère -->
-      <polygon points="0.4,-6.6 2.1,-1.8 6.7,-1.8 3.1,1.5 4.4,5.8 0.4,3.4 -3.6,5.8 -2.3,1.5 -6.7,-1.8 -2.1,-1.8"
-               fill="#000" opacity="0.3"/>
-      <!-- Étoile principale -->
-      <polygon points="0,-7 1.8,-2.2 6.7,-2.2 2.8,1.1 4.1,5.5 0,3 -4.1,5.5 -2.8,1.1 -6.7,-2.2 -1.8,-2.2"
-               fill="#FFD700" stroke="#8B6914" stroke-width="0.6"/>
-      <!-- Cercle central -->
-      <circle cx="0" cy="0" r="1.6" fill="none" stroke="#8B6914" stroke-width="0.5"/>
-      <circle cx="0" cy="0" r="0.5" fill="#8B6914"/>
-      <!-- Reflet métallique -->
-      <polygon points="-1.7,-3.5 -0.3,-5 0.3,-2.5 -1.4,-1.8" fill="#FFFAF0" opacity="0.7"/>
-    </g>
-  ` : '';
-
-  // Engineer — casque de chantier + lampe frontale + ceinture à outils
-  const engineerTools = isEngineer ? `
-    <!-- Ombre projetée du casque -->
-    <ellipse cx="38" cy="24" rx="26" ry="1.8" fill="#000" opacity="0.25"/>
-    <!-- Casque de chantier (agrandi) -->
-    <g transform="translate(38, 14) scale(1.3)">
-      <!-- Bord (visière courte) -->
-      <ellipse cx="0" cy="4" rx="20" ry="2.5" fill="#FFA000" stroke="#5d3d00" stroke-width="0.7"/>
-      <!-- Coque principale -->
-      <path d="M -12 4
-               Q -12 -3 -9 -7
-               Q -4 -10 0 -10
-               Q 4 -10 9 -7
-               Q 12 -3 12 4 Z"
-            fill="#FFC107" stroke="#5d3d00" stroke-width="0.7"/>
-      <!-- Crête centrale -->
-      <path d="M 0 -10 L 0 3" stroke="#a36800" stroke-width="0.5" fill="none" opacity="0.55"/>
-      <!-- Bande blanche réfléchissante -->
-      <path d="M -11 1 Q -7 2 0 2 Q 7 2 11 1" fill="none" stroke="#fff" stroke-width="1.2" opacity="0.85"/>
-      <!-- Reflet sur la coque -->
-      <ellipse cx="-3.5" cy="-4" rx="3" ry="1.5" fill="#FFE082" opacity="0.6"/>
-    </g>
-
-    <!-- Lampe frontale (sur la visière, sous le casque) -->
-    <g transform="translate(38, 24)">
-      <!-- Boîtier -->
-      <rect x="-3.5" y="0" width="7" height="2.5" rx="0.7" fill="#2a2a2a" stroke="#0a0a0a" stroke-width="0.4"/>
-      <!-- Optique allumée -->
-      <circle cx="0" cy="1.2" r="1" fill="#fff8c4"/>
-      <!-- Halo lumineux descendant -->
-      <ellipse cx="0" cy="4" rx="4" ry="1.5" fill="#fff8c4" opacity="0.35"/>
-      <ellipse cx="0" cy="5.5" rx="5.5" ry="1.8" fill="#fff8c4" opacity="0.15"/>
-    </g>
-
-    <!-- Ceinture à outils -->
-    <g transform="translate(38, 60)">
-      <!-- Bande de cuir -->
-      <rect x="-16" y="0" width="32" height="3" fill="#5C2C0F" stroke="#2d1404" stroke-width="0.4"/>
-      <!-- Boucle métallique au centre -->
-      <rect x="-2.5" y="0.3" width="5" height="2.5" fill="#bbb" stroke="#444" stroke-width="0.3"/>
-      <rect x="-1.5" y="1" width="3" height="1.2" fill="#666"/>
-      <!-- Clé à molette qui pend (côté droit) -->
-      <g transform="translate(10, 3)">
-        <rect x="-0.8" y="0" width="1.6" height="5" fill="#888" stroke="#444" stroke-width="0.3"/>
-        <path d="M -2.2 -0.4 L 2.2 -0.4 L 2.6 1.3 L 1.2 1.3 L 1.2 0.3 L -1.2 0.3 L -1.2 1.3 L -2.6 1.3 Z"
-              fill="#aaa" stroke="#444" stroke-width="0.3"/>
-      </g>
-      <!-- Tournevis qui pend (côté gauche) -->
-      <g transform="translate(-10, 3)">
-        <rect x="-0.4" y="0" width="0.8" height="4.5" fill="#666"/>
-        <rect x="-1.4" y="-1.6" width="2.8" height="2" rx="0.4" fill="#FF6B00" stroke="#7a3300" stroke-width="0.3"/>
-      </g>
-    </g>
-  ` : '';
-
-  return `<svg viewBox="-4 0 84 95" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <clipPath id="body-clip-${bodyColor.replace('#','')}">
-        <path d="M 20 28
-                 Q 20 14 38 14
-                 Q 56 14 56 28
-                 L 56 74
-                 Q 56 82 48 82
-                 L 46 82
-                 L 46 87
-                 Q 46 89 44 89
-                 L 38 89
-                 Q 36 89 36 87
-                 L 36 82
-                 L 30 82
-                 L 30 87
-                 Q 30 89 28 89
-                 L 22 89
-                 Q 20 89 20 87
-                 L 20 82
-                 Z"/>
-      </clipPath>
-    </defs>
-
-    <!-- OMBRE SOL -->
-    <ellipse cx="38" cy="88" rx="20" ry="2" fill="#000" opacity="0.35"/>
-
-    <!-- SAC À DOS (derrière) -->
-    <g>
-      <path d="M 54 42
-               Q 66 42 66 52
-               L 66 68
-               Q 66 76 58 76
-               L 54 76 Z"
-            fill="${shadow}" stroke="#000" stroke-width="1.2"/>
-      <!-- Détail sac -->
-      <rect x="60" y="48" width="4" height="8" fill="${lighten(shadow, 0.1)}" rx="1"/>
-    </g>
-
-    <!-- CORPS PRINCIPAL (forme œuf caractéristique) -->
-    <path d="M 20 28
-             Q 20 14 38 14
-             Q 56 14 56 28
-             L 56 74
-             Q 56 82 48 82
-             L 46 82
-             L 46 87
-             Q 46 89 44 89
-             L 38 89
-             Q 36 89 36 87
-             L 36 82
-             L 30 82
-             L 30 87
-             Q 30 89 28 89
-             L 22 89
-             Q 20 89 20 87
-             L 20 82
-             Z"
-          fill="${bodyColor}" stroke="#000" stroke-width="1.5"/>
-
-    <!-- HIGHLIGHT (reflet sur le corps) -->
-    <path d="M 24 30
-             Q 24 18 34 17
-             L 30 28
-             Q 28 40 28 60
-             L 28 80
-             L 24 80 Z"
-          fill="${highlight}" opacity="0.5" clip-path="url(#body-clip-${bodyColor.replace('#','')})"/>
-
-    <!-- OMBRE CORPS (côté droit) -->
-    <path d="M 48 20
-             L 56 28
-             L 56 74
-             Q 56 82 48 82
-             L 46 82
-             L 46 87
-             L 44 87
-             Z"
-          fill="${shadow}" opacity="0.4" clip-path="url(#body-clip-${bodyColor.replace('#','')})"/>
-
-    <!-- VISIÈRE (forme large et caractéristique) -->
-    <g>
-      <!-- Contour visière -->
-      <path d="M 25 24
-               Q 25 19 30 19
-               L 48 19
-               Q 53 19 53 24
-               L 53 34
-               Q 53 39 48 39
-               L 30 39
-               Q 25 39 25 34
-               Z"
-            fill="#1a3a5a" stroke="#000" stroke-width="1.2"/>
-      <!-- Glass -->
-      <path d="M 27 24
-               Q 27 21 30 21
-               L 48 21
-               Q 51 21 51 24
-               L 51 33
-               Q 51 37 48 37
-               L 30 37
-               Q 27 37 27 33
-               Z"
-            fill="${helmetColor}"/>
-      <!-- Reflet principal -->
-      <path d="M 29 24
-               Q 29 22 31 22
-               L 38 22
-               Q 40 22 40 24
-               L 40 30
-               Q 40 32 38 32
-               L 31 32
-               Q 29 32 29 30
-               Z"
-            fill="white" opacity="0.4"/>
-      <!-- Petit reflet supplémentaire -->
-      <ellipse cx="47" cy="25" rx="2" ry="3" fill="white" opacity="0.6"/>
-    </g>
-
-    ${sheriffHat}
-    ${engineerTools}
-    ${impostorFinger}
-  </svg>`;
-}
-
-// Helpers: lighten/darken hex color
+// Couleur assombrie (ombre des personnages)
 function darken(hex, amount) {
   const [r, g, b] = hexToRgb(hex);
   return rgbToHex(
     Math.max(0, Math.floor(r * (1 - amount))),
     Math.max(0, Math.floor(g * (1 - amount))),
     Math.max(0, Math.floor(b * (1 - amount)))
-  );
-}
-function lighten(hex, amount) {
-  const [r, g, b] = hexToRgb(hex);
-  return rgbToHex(
-    Math.min(255, Math.floor(r + (255 - r) * amount)),
-    Math.min(255, Math.floor(g + (255 - g) * amount)),
-    Math.min(255, Math.floor(b + (255 - b) * amount))
   );
 }
 function hexToRgb(hex) {
@@ -313,8 +81,68 @@ function rgbToHex(r, g, b) {
 }
 
 // ═══════════════════════════════════════════════════
+// STYLE DES VISUELS : « Reunion d'urgence » (dessin anime), a l'ecran et a l'impression
+// ═══════════════════════════════════════════════════
+// L'ecran utilise theme-c.css. Les impressions s'affichent dans un apercu :
+// cette meme page chargee dans une iframe avec ?apercu=<sous-onglet>&mode=<n>,
+// qui n'active que print-c.css. L'apercu imprime exactement ce qu'il montre, et
+// rien d'autre. (Le style neon d'origine a ete retire le 2026-11-03.)
+const URL_PARAMS = new URLSearchParams(location.search);
+const IS_PRINT_FRAME = URL_PARAMS.has('apercu');
+const INK = '#141a26';
+const pad2 = n => String(n).padStart(2, '0');
+
+// Personnage du style C : a plat, contour epais (silhouette du jeu).
+// role = crewmate | impostor (sans accessoire) | sheriff | engineer | angel
+// Pas de clipPath : le livret recopie les cartes, et un clipPath recopie
+// pointerait vers l'original masque (l'ombre debordait alors en rectangle).
+function crewSVGc(hex, role = 'crewmate', stroke = 5) {
+  const shade = darken(hex, 0.28);
+  const body = 'M22 44 C22 22 36 12 51 12 C66 12 80 22 80 44 L80 108 C80 113 77 116 72 116 L62 116 C58 116 56 113 56 109 L56 104 L46 104 L46 109 C46 113 44 116 40 116 L30 116 C25 116 22 113 22 108 Z';
+  // Ombre du bas du corps : meme contour que le corps sous une courbe
+  const lower = 'M22 80 C34 94 58 98 80 90 L80 108 C80 113 77 116 72 116 L62 116 C58 116 56 113 56 109 L56 104 L46 104 L46 109 C46 113 44 116 40 116 L30 116 C25 116 22 113 22 108 Z';
+  let viewBox = '0 0 100 124', behind = '', front = '';
+  if (role === 'sheriff') {
+    viewBox = '0 -14 104 140';
+    front = `
+      <ellipse cx="51" cy="15" rx="36" ry="6.5" fill="#8a4b1f" stroke="${INK}" stroke-width="4"/>
+      <path d="M32 14 C31 -1 40 -5 51 1 C62 -5 71 -1 70 14 Z" fill="#a85c25" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="33" y="8" width="36" height="5" fill="#3b1d08"/>
+      <path d="M51 70 l3.5 7 7.5 1 -5.5 5 1.5 7.5 -7 -3.5 -7 3.5 1.5 -7.5 -5.5 -5 7.5 -1 Z" fill="#ffd84d" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  } else if (role === 'engineer') {
+    viewBox = '0 -14 104 140';
+    front = `
+      <path d="M25 20 C25 -1 77 -1 77 20 Z" fill="#ffc21a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="18" y="17" width="66" height="8" rx="4" fill="#ffb000" stroke="${INK}" stroke-width="4"/>
+      <rect x="46" y="1" width="10" height="17" rx="4" fill="#ffd95a" stroke="${INK}" stroke-width="3"/>
+      <rect x="22" y="78" width="58" height="8" fill="#5c3a1a" stroke="${INK}" stroke-width="3"/>`;
+  } else if (role === 'angel') {
+    viewBox = '-24 -12 128 138';
+    behind = `
+      <path d="M26 42 C16 22 -6 16 -20 28 C-13 32 -13 37 -18 41 C-9 44 -9 49 -14 54 C-5 57 -5 62 -9 67 C2 70 14 72 26 72 Z" fill="#fff" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-11 37 C0 37 10 40 18 46 M-7 50 C3 50 11 53 18 57 M-3 62 C5 62 12 64 18 66" fill="none" stroke="#c9d3e0" stroke-width="3" stroke-linecap="round"/>`;
+    front = `
+      <ellipse cx="51" cy="1" rx="21" ry="6" fill="none" stroke="${INK}" stroke-width="10"/>
+      <ellipse cx="51" cy="1" rx="21" ry="6" fill="none" stroke="#ffd84d" stroke-width="5"/>`;
+  }
+  return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    ${behind}
+    <path d="M24 50 L15 50 C10.5 50 8 53 8 58 L8 88 C8 93 10.5 96 15 96 L24 96 Z" fill="${shade}" stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round"/>
+    <path d="${body}" fill="${hex}"/>
+    <path d="${lower}" fill="${shade}"/>
+    <path d="${body}" fill="none" stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round"/>
+    <rect x="44" y="25" width="44" height="25" rx="12.5" fill="#98d3e6" stroke="${INK}" stroke-width="${stroke}"/>
+    <rect x="47" y="38" width="38" height="9" rx="4.5" fill="#5b9fb8"/>
+    <rect x="62" y="29.5" width="15" height="6" rx="3" fill="#fff" opacity=".92"/>
+    ${front}
+  </svg>`;
+}
+
+// ═══════════════════════════════════════════════════
 // BUILD CARDS
 // ═══════════════════════════════════════════════════
+const ROLE_LABEL = { crewmate: 'CREWMATE', impostor: 'IMPOSTOR', sheriff: 'SHERIFF', engineer: 'INGÉNIEUR', angel: 'ANGE GARDIEN' };
+
 // Explication courte affichee au dos de la carte (apparait au flip).
 // Formulee a la 3e personne, sans pronom personnel.
 function getRoleExplanation(type) {
@@ -322,106 +150,121 @@ function getRoleExplanation(type) {
     case 'crewmate':
       return `Doit terminer toutes les <strong>missions</strong> dans le temps imparti, ou démasquer tous les Impostors.`;
     case 'impostor':
-      return `Doit <strong>éliminer</strong> tous les joueurs sans se faire repérer en touchant leur épaule pour gagner. Gagne également si le timer tombe à zéro.`;
+      return `Doit <strong>éliminer</strong> tous les joueurs sans se faire repérer en touchant leur épaule pour gagner. Gagne aussi si le minuteur arrive à zéro. Fait semblant de faire ses missions, sans jamais les cocher.`;
     case 'sheriff':
       return `Possède un <strong>fusil avec une seule balle</strong>. Au moindre soupçon il peut l'utiliser.`;
     case 'engineer':
       return `Peut <strong>réparer</strong> une pièce sabotée et <strong>valider une mission</strong> à la place d'un Crewmate mort.`;
+    case 'angel':
+      return `Crewmate. En mourant, <strong>bénit un joueur</strong> : il sera protégé au prochain vote.`;
     default:
       return '';
   }
 }
 
-function buildCard(type, colorObj, missions, extra = '') {
-  const typeLabel = { crewmate: 'CREWMATE', impostor: 'IMPOSTOR', sheriff: 'SHERIFF', engineer: 'INGENIEUR' }[type];
-  const isImp  = type === 'impostor';
-  const isSher = type === 'sheriff';
-  const isEng  = type === 'engineer';
-  const helmet = '#7FC8E8';
-  const svg    = crewmateSVG(colorObj.body, helmet, isImp, isSher, isEng);
-  const numsHTML = missions.map(m => `<span class="mission-num">${m}</span>`).join('');
+// Sans missions : carte « vitrine » de l'onglet Cartes, le personnage seul (ni nom
+// de couleur ni missions). Les joueurs voient l'ecran : elle ne devoile rien.
+function buildCard(type, colorObj, missions) {
+  const label = ROLE_LABEL[type];
+  const vitrine = !missions;
+  const explain = `
+      <div class="card-face card-explain">
+        <div class="card-explain-title">${label}</div>
+        <div class="card-explain-text">${getRoleExplanation(type)}</div>
+      </div>`;
 
-  return `<div class="card ${type}">
+  // Style C : bandeau du role, personnage, couleur et missions (rouge = etage, bleu = RDC)
+  const numsHTML = vitrine ? '' : missions.map(m => `<span class="mission-num ${MISSION_FLOOR_BY_ID[m]}">${pad2(m)}</span>`).join('');
+  return `<div class="card ${type} style-c${vitrine ? ' vitrine' : ''}">
     <div class="card-inner">
       <div class="card-face card-front">
-        <div class="color-dot" style="background:${colorObj.hex}"></div>
-        <div class="card-title">${typeLabel}</div>
-        <div class="char-area">${svg}</div>
-        <div class="missions">
-          <div class="missions-label">${colorObj.name.toUpperCase()} · MISSIONS</div>
+        <div class="card-band">${label}</div>
+        <div class="card-art">${crewSVGc(colorObj.hex, type)}</div>
+        ${vitrine ? '' : `<div class="card-foot">
+          <div class="card-name"><i style="background:${colorObj.hex}"></i>${colorObj.name}</div>
+          <div class="card-lbl">Missions</div>
           <div class="missions-nums">${numsHTML}</div>
-          ${extra ? `<div class="mission-extra">${extra}</div>` : ''}
-        </div>
-        <div class="card-back-hint"></div>
-      </div>
-      <div class="card-face card-explain">
-        <div class="card-explain-title">${typeLabel}</div>
-        <div class="card-explain-text">${getRoleExplanation(type)}</div>
-      </div>
+        </div>`}
+      </div>${explain}
     </div>
   </div>`;
+}
+
+// Jeu de cartes d'un mode, dans l'ordre de distribution (cf. MISSIONS_BY_MODE).
+// A 16 joueurs, la carte de l'Ange gardien s'ajoute en 17e : elle remplace la
+// carte Gris quand l'option est choisie, et reprend donc ses missions.
+function getCardSet(mode) {
+  const cfg = getModeConfig(mode);
+  const T = MISSIONS_BY_MODE[mode];
+  const out = [];
+  let g = 0;
+  crewmatesData.slice(0, cfg.crew).forEach(c => out.push({ type: 'crewmate', color: c.color, missions: T[g++] }));
+  impostorsData.slice(0, cfg.imp).forEach(c => out.push({ type: 'impostor', color: c.color, missions: T[g++] }));
+  if (cfg.sheriff)  out.push({ type: 'sheriff',  color: sheriffData.color,  missions: T[g++] });
+  if (cfg.engineer) out.push({ type: 'engineer', color: engineerData.color, missions: T[g++] });
+  if (mode === ANGEL_MODE) out.push({ type: 'angel', color: angelData.color, missions: T[ANGEL_REPLACES] });
+  return out;
 }
 
 // ═══════════════════════════════════════════════════
 // POPULATE GRIDS
 // ═══════════════════════════════════════════════════
 function populateGrids() {
-  const cfg = getModeConfig(getCurrentMode());
-
-  let g = 0; // index global du joueur (utilise pour la distribution cyclique en 8j/12j)
-  const crewCards = crewmatesData.slice(0, cfg.crew).map((c, i) =>
-    buildCard('crewmate', c.color, getCardMissions('crewmate', i, cfg, g++))
-  );
-  const impCards  = impostorsData.slice(0, cfg.imp).map((c, i) =>
-    buildCard('impostor', c.color, getCardMissions('impostor', i, cfg, g++))
-  );
-  const sherCards = cfg.sheriff
-    ? [buildCard('sheriff', sheriffData.color, getCardMissions('sheriff', 0, cfg, g++))]
-    : [];
-  const engCards  = cfg.engineer
-    ? [buildCard('engineer', engineerData.color, getCardMissions('engineer', 0, cfg, g++))]
-    : [];
-
-  const allCards = [...crewCards, ...impCards, ...sherCards, ...engCards];
-
-  document.getElementById('all-grid').innerHTML     = allCards.join('');
-  document.getElementById('crew-grid').innerHTML    = crewCards.join('');
-  document.getElementById('imp-grid').innerHTML     = impCards.join('');
-  document.getElementById('sheriff-grid').innerHTML = sherCards.join('');
-  document.getElementById('eng-grid').innerHTML     = engCards.join('');
+  const cards = getCardSet(getCurrentMode());
+  // Onglet Cartes : une carte par role, sans missions, avec le nombre de cartes du
+  // role (choix de Fabrice). Impostor en rouge, Crewmate d'une couleur au hasard,
+  // les autres dans leur couleur. Le detail est dans le livret (« Qui a quoi »).
+  const look = {
+    crewmate: crewmatesData[Math.floor(Math.random() * crewmatesData.length)].color,
+    impostor: impostorsData.find(c => c.color.name === 'Écarlate').color,
+    sheriff:  sheriffData.color,
+    engineer: engineerData.color,
+    angel:    angelData.color,
+  };
+  const roles = ['crewmate', 'impostor', 'sheriff', 'engineer', 'angel']
+    .map(type => ({ type, n: cards.filter(c => c.type === type).length })).filter(r => r.n);
+  document.getElementById('all-grid').innerHTML = roles.map(r => `<div class="role-slot">${buildCard(r.type, look[r.type])}
+    <div class="role-count">${r.type === 'angel' ? 'Option' : '× ' + r.n}</div></div>`).join('');
+  fitCardsGrid();
 }
 
-const BACK_CARD_HTML = `<div class="card-back">
-  <div class="back-inner-corner back-tl"></div>
-  <div class="back-inner-corner back-tr"></div>
-  <div class="card-back-logo card-back-logo-top">AMONG US</div>
-  <svg class="card-back-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="50" cy="50" r="46" fill="#ff6b00" opacity="0.08"/>
-    <circle cx="50" cy="50" r="38" fill="#ff6b00" opacity="0.12"/>
-    <circle cx="50" cy="50" r="30" fill="#ff6b00" opacity="0.18"/>
-    <g stroke="#ff6b00" stroke-width="2" opacity="0.5" stroke-linecap="round">
-      <line x1="50" y1="6"  x2="50" y2="14"/>
-      <line x1="50" y1="86" x2="50" y2="94"/>
-      <line x1="6"  y1="50" x2="14" y2="50"/>
-      <line x1="86" y1="50" x2="94" y2="50"/>
-      <line x1="18" y1="18" x2="24" y2="24"/>
-      <line x1="76" y1="76" x2="82" y2="82"/>
-      <line x1="82" y1="18" x2="76" y2="24"/>
-      <line x1="24" y1="76" x2="18" y2="82"/>
-    </g>
-    <g transform="translate(50, 54)">
-      <path d="M -18 -14 Q -18 -26 0 -26 Q 18 -26 18 -14 L 18 18 Q 18 24 12 24 L 10 24 L 10 30 L 3 30 L 3 24 L -3 24 L -3 30 L -10 30 L -10 24 L -12 24 Q -18 24 -18 18 Z" fill="#1a0800" stroke="#ff6b00" stroke-width="2"/>
-      <path d="M 16 -4 Q 25 -4 25 4 L 25 14 Q 25 19 18 19 L 16 19 Z" fill="#1a0800" stroke="#ff6b00" stroke-width="2"/>
-      <rect x="-13" y="-21" width="26" height="13" rx="5" fill="#ff6b00"/>
-      <rect x="-10" y="-19" width="10" height="7" rx="2" fill="#ffcc88" opacity="0.6"/>
-      <rect x="-3" y="-8" width="6" height="5" rx="2" fill="#ff6b00"/>
-      <rect x="-1.5" y="-20" width="3" height="12" rx="1.5" fill="#ff6b00"/>
-    </g>
-  </svg>
-  <div class="card-back-logo card-back-logo-bottom">SHHHHHH</div>
-  <div class="back-inner-corner back-bl"></div>
-  <div class="back-inner-corner back-br"></div>
-</div>`;
+// Presentation des cartes sans defilement (demande de Fabrice) : on essaie
+// chaque nombre de colonnes et on garde celui qui donne les plus grandes cartes
+// dans la place restante sous le titre.
+const CARD_RATIO = 60 / 88;
+const CARD_MAX_W = 400;    // avec 2 a 5 cartes, elles resteraient sinon geantes
+function fitCardsGrid() {
+  const sect = document.getElementById('tab-all');
+  const grid = document.getElementById('all-grid');
+  if (IS_PRINT_FRAME || !sect || !grid || !sect.classList.contains('active')) return;
+  const n = grid.children.length;
+  if (!n) return;
+  const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+  const width = grid.clientWidth;
+  // Sous chaque carte : le nombre de cartes du role
+  const label = grid.querySelector('.role-count');
+  const extra = label ? label.offsetHeight + parseFloat(getComputedStyle(label).marginTop) : 0;
+  // 6 px : l'ombre sous la derniere rangee de cartes
+  const height = window.innerHeight - grid.getBoundingClientRect().top
+    - parseFloat(getComputedStyle(sect).paddingBottom) - 6;
+  let best = { cols: 1, w: 0 };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const w = Math.min((width - gap * (cols - 1)) / cols, ((height - gap * (rows - 1)) / rows - extra) * CARD_RATIO, CARD_MAX_W);
+    if (w > best.w + 0.5) best = { cols, w };
+  }
+  // minmax(0, …) : jamais plus large que l'écran, même un instant (sinon un téléphone dézoome)
+  grid.style.gridTemplateColumns = `repeat(${best.cols}, minmax(0, ${Math.floor(best.w)}px))`;
+}
+
+// Dos de carte : personnage gris dans un medaillon (le fond raye est porte par la page)
+function backCardHTML() {
+  return `<div class="card-back style-c">
+    <div class="back-medal">${crewSVGc('#d5dde6')}</div>
+    <div class="back-title">AMONG US</div>
+    <div class="back-sub">SHHHHHH</div>
+  </div>`;
+}
 
 // ═══════════════════════════════════════════════════
 // IMPRESSION RECTO/VERSO — pages alternées pour duplex
@@ -430,23 +273,8 @@ function buildPrintPages() {
   const container = document.getElementById('print-pages-container');
   if (!container) return;
 
-  const cfg = getModeConfig(getCurrentMode());
-
-  // Collecte des cartes (recto) selon le mode courant
-  let g = 0;
-  const allCards = [];
-  crewmatesData.slice(0, cfg.crew).forEach((c, i) =>
-    allCards.push(buildCard('crewmate', c.color, getCardMissions('crewmate', i, cfg, g++)))
-  );
-  impostorsData.slice(0, cfg.imp).forEach((c, i) =>
-    allCards.push(buildCard('impostor', c.color, getCardMissions('impostor', i, cfg, g++)))
-  );
-  if (cfg.sheriff) {
-    allCards.push(buildCard('sheriff', sheriffData.color, getCardMissions('sheriff', 0, cfg, g++)));
-  }
-  if (cfg.engineer) {
-    allCards.push(buildCard('engineer', engineerData.color, getCardMissions('engineer', 0, cfg, g++)));
-  }
+  // Cartes (recto) du mode courant, Ange gardien compris a 16 joueurs
+  const allCards = getCardSet(getCurrentMode()).map(c => buildCard(c.type, c.color, c.missions));
 
   const PER_PAGE = 9;
   let html = '';
@@ -456,7 +284,7 @@ function buildPrintPages() {
     const chunk = allCards.slice(i, i + PER_PAGE);
     // Le verso est toujours rempli (9 dos par page) meme si la derniere page recto
     // n'a que 7 cartes — pour que les bonhommes + SHHHHHH soient presents partout
-    const backsForChunk = Array(PER_PAGE).fill(BACK_CARD_HTML).join('');
+    const backsForChunk = Array.from({ length: PER_PAGE }, backCardHTML).join('');
 
     // Recto
     html += `
@@ -483,26 +311,41 @@ function buildPrintPages() {
 // ═══════════════════════════════════════════════════
 // FICHE QUESTS — construction des lignes
 // ═══════════════════════════════════════════════════
-// Emplacement physique de chaque mission. Le "floor" (etage/RDC) affiche
-// dans la fiche quests est derive de DEFIS.color (source de verite), pas
-// stocke ici, pour eviter toute divergence avec la couleur du defi.
+// Etage de chaque salle (verifie avec Fabrice le 2026-11-02). C'est la
+// SOURCE DE VERITE : la couleur des defis (rouge = etage, bleu = RDC) en
+// est derivee, une salle ne peut donc plus etre aux deux etages a la fois.
+const ROOM_FLOOR = {
+  "Salle de danse":      "etage",
+  "Couloir Haut":        "etage",
+  "Salle des 3 marches": "etage",
+  "Salle Hublot":        "etage",
+  "Couloir Bas":         "rdc",
+  "Grande Salle":        "rdc",
+  "Cuisine":             "rdc",
+  "Info Jeunes":         "rdc",
+  "Salle d'attente":     "rdc",
+};
+
+// Emplacement physique de chaque mission. Numeros impairs a l'etage, pairs au
+// RDC : chaque mode se joue sur les deux niveaux, 4 + 4 a 8 joueurs, 6 + 6 a 12,
+// 8 + 8 a 16 (demande de Fabrice : 8 defis par etage).
 const MISSIONS_DATA = [
   { id:1,  room:"Salle de danse"      },
-  { id:2,  room:"Couloir Haut"        },
-  { id:3,  room:"Salle des 3 marches" },
-  { id:4,  room:"Salle Hublot"        },
-  { id:5,  room:"Couloir Haut"        },
-  { id:6,  room:"Salle de danse"      },
+  { id:2,  room:"Couloir Bas"         },
+  { id:3,  room:"Couloir Haut"        },
+  { id:4,  room:"Grande Salle"        },
+  { id:5,  room:"Salle des 3 marches" },
+  { id:6,  room:"Cuisine"             },
   { id:7,  room:"Salle Hublot"        },
-  { id:8,  room:"Salle des 3 marches" },
+  { id:8,  room:"Info Jeunes"         },
   { id:9,  room:"Couloir Haut"        },
-  { id:10, room:"Salle de danse"      },
-  { id:11, room:"Couloir Bas"         },
+  { id:10, room:"Salle d'attente"     },
+  { id:11, room:"Salle de danse"      },
   { id:12, room:"Grande Salle"        },
-  { id:13, room:"Cuisine"             },
-  { id:14, room:"Info Jeunes"         },
-  { id:15, room:"Salle d'attente"     },
-  { id:16, room:"Grande Salle"        },
+  { id:13, room:"Salle Hublot"        },
+  { id:14, room:"Salle d'attente"     },
+  { id:15, room:"Salle des 3 marches" },
+  { id:16, room:"Cuisine"             },
 ];
 
 // Etat persiste des cases cochees de la fiche quests, indexe par mode.
@@ -532,93 +375,101 @@ function savePlayersState(state) {
 }
 function playerKey(mode, id) { return `${mode}|${id}`; }
 
+// Option Ange gardien de la partie en cours (case cochee au lancement, 16 joueurs).
+const ANGEL_KEY = 'among-us:angel:v1';
+function isAngelGame() {
+  if (IS_PRINT_FRAME || getCurrentMode() !== ANGEL_MODE) return false;
+  try { return localStorage.getItem(ANGEL_KEY) === '1'; } catch { return false; }
+}
+
 // Liste ordonnee des personnages du mode courant (couleur + role + id).
+// Avec l'Ange gardien, il prend la place du Crewmate Gris (meme id : l'etat
+// vivant / elimine reste coherent).
 function getCurrentRoster() {
   const cfg = getModeConfig(getCurrentMode());
+  const angel = isAngelGame();
   const r = [];
-  crewmatesData.slice(0, cfg.crew).forEach((c, i) => r.push({ id: `crewmate-${i}`, color: c.color, type: 'crewmate' }));
+  crewmatesData.slice(0, cfg.crew).forEach((c, i) => r.push(angel && i === ANGEL_REPLACES
+    ? { id: `crewmate-${i}`, color: angelData.color, type: 'angel' }
+    : { id: `crewmate-${i}`, color: c.color, type: 'crewmate' }));
   impostorsData.slice(0, cfg.imp).forEach((c, i) => r.push({ id: `impostor-${i}`, color: c.color, type: 'impostor' }));
   if (cfg.sheriff) r.push({ id: 'sheriff', color: sheriffData.color, type: 'sheriff' });
   if (cfg.engineer) r.push({ id: 'engineer', color: engineerData.color, type: 'engineer' });
   return r;
 }
 
-// HTML des trackers BUZZ / SHERIFF / SABOTAGE, place a la fois sous les
-// missions (pour le print/mobile) et a la fin du players-panel (pour
-// desktop in-game). Le data-tracker permet de synchroniser les jumeaux
-// quand on en clique un.
+// Icones des outils de partie (meme trait que les personnages)
+const ICON_BUZZ = `<svg class="tool-icon" viewBox="0 0 62 50" aria-hidden="true"><rect x="4" y="30" width="54" height="16" rx="5" fill="#8fa3bf" stroke="${INK}" stroke-width="4"/><path d="M11 31 C11 8 51 8 51 31 Z" fill="#ff4d5e" stroke="${INK}" stroke-width="4"/><path d="M20 21 C23 16 28 15 33 15" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/></svg>`;
+const ICON_BULLET = `<svg class="tool-icon" viewBox="0 0 30 46" aria-hidden="true"><path d="M15 3 C23 10 25 18 25 24 L25 42 L5 42 L5 24 C5 18 7 10 15 3 Z" fill="#ffd84d" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><rect x="5" y="32" width="20" height="10" fill="#e0a92b" stroke="${INK}" stroke-width="4"/></svg>`;
+const ICON_HALO = `<svg class="tool-icon" viewBox="0 0 60 30" aria-hidden="true"><ellipse cx="30" cy="15" rx="24" ry="9" fill="none" stroke="${INK}" stroke-width="11"/><ellipse cx="30" cy="15" rx="24" ry="9" fill="none" stroke="#ffd84d" stroke-width="5"/></svg>`;
+
+// Outils de partie : BUZZ, balle du Sheriff (s'il y en a un), benediction de
+// l'Ange (option), SABOTAGE. Chaque rond se coche au clic (cf. initTrackers).
 function getTrackersHTML(mode) {
+  const cfg = getModeConfig(mode);
   const sabotage = getSabotageForMode(mode);
-  const sabotageCardHTML = sabotage.used
-    ? `
-      <div class="tracker-card sabotage-card used">
-        <div class="tracker-title">SABOTAGE — DÉCLENCHÉ</div>
-        <div class="sabotage-used-missions">
-          ${sabotage.missions.map(n => `<span class="sabotage-mission-pill">N°${String(n).padStart(2,'0')}</span>`).join('')}
+  const circles = keys => `<div class="tracker-circles">${keys.map(k => `<div class="tracker-circle" data-tracker="${k}"></div>`).join('')}</div>`;
+  const tool = (cls, icon, title, body) =>
+    `<div class="tracker-card ${cls}">${icon}<div class="tracker-body"><div class="tracker-title">${title}</div>${body}</div></div>`;
+  const sabotageHTML = sabotage.used
+    ? `<div class="tracker-card sabotage-card used">
+        <div class="tracker-body">
+          <div class="tracker-title">Sabotage déclenché</div>
+          <div class="sabotage-used-missions">${sabotage.missions.map(n => `<span class="sabotage-mission-pill">N°${pad2(n)}</span>`).join('')}</div>
         </div>
-      </div>
-    `
-    : `
-      <div class="tracker-card sabotage-card">
-        <div class="tracker-title">SABOTAGE (1 max)</div>
-        <button type="button" class="sabotage-btn" onclick="triggerSabotage()">Déclencher</button>
-      </div>
-    `;
+      </div>`
+    : `<button type="button" class="tracker-card sabotage-card" onclick="triggerSabotage()">
+        <span class="tracker-body"><span class="tracker-title">Sabotage</span><span class="tracker-sub">Déclencher · 1 par partie</span></span>
+      </button>`;
   return `
     <div class="tracker-row">
-      <div class="tracker-card">
-        <div class="tracker-title">BUZZ RESTANTS</div>
-        <div class="tracker-circles">
-          <div class="tracker-circle" data-tracker="buzz-1"></div>
-          <div class="tracker-circle" data-tracker="buzz-2"></div>
-          <div class="tracker-circle" data-tracker="buzz-3"></div>
-        </div>
-      </div>
-      <div class="tracker-card">
-        <div class="tracker-title">Balle du Shériff</div>
-        <div class="tracker-circles"><div class="tracker-circle" data-tracker="sheriff"></div></div>
-      </div>
-      ${sabotageCardHTML}
+      ${tool('tool-buzz', ICON_BUZZ, 'Buzz', circles(['buzz-1', 'buzz-2', 'buzz-3']))}
+      ${cfg.sheriff ? tool('tool-sheriff', ICON_BULLET, 'Balle du Sheriff', circles(['sheriff'])) : ''}
+      ${isAngelGame() ? tool('tool-angel', ICON_HALO, "Bénédiction de l'Ange", circles(['angel'])) : ''}
+      ${sabotageHTML}
     </div>
   `;
 }
 
-// HTML du panneau "Joueurs en vie" : compteur + barre + mini-cartes
-// (SVG du personnage + nom de couleur) + trackers en bas.
+// Pouls d'un joueur : un battement (decale d'un joueur a l'autre), ligne plate s'il est elimine
+function pulseSVG(dead, i) {
+  if (dead) return '<svg class="pulse flat" viewBox="0 0 58 26" aria-hidden="true"><path d="M2 13 H56"/></svg>';
+  const x = 14 + (i * 7) % 18;
+  return `<svg class="pulse" viewBox="0 0 58 26" aria-hidden="true"><path d="M2 14 H${x} L${x + 4} 14 L${x + 8} 3 L${x + 13} 23 L${x + 17} 9 L${x + 20} 14 H56"/></svg>`;
+}
+
+// Panneau « Equipage » : un encart par joueur (personnage, couleur, pouls).
+// L'ecran est visible des joueurs : aucun role ne doit s'y lire. Personnages
+// tous identiques (sans accessoire) et tries par nom de couleur, pour que leur
+// position ne trahisse pas non plus le role.
 function renderPlayersPanel() {
   const mode = getCurrentMode();
   const state = loadPlayersState();
-  const roster = getCurrentRoster();
+  const roster = getCurrentRoster()
+    .sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
   const total = roster.length;
   const alive = roster.filter(p => !state[playerKey(mode, p.id)]).length;
-  const pct = total ? Math.round((alive / total) * 100) : 0;
-  const helmet = '#7FC8E8';
-  const cards = roster.map(p => {
+  const slots = roster.map((p, i) => {
     const dead = !!state[playerKey(mode, p.id)];
-    const svg = crewmateSVG(
-      p.color.body, helmet,
-      p.type === 'impostor', p.type === 'sheriff', p.type === 'engineer'
-    );
     return `<button type="button"
         class="player-card${dead ? ' dead' : ''}"
         onclick="togglePlayer('${p.id}')"
-        title="${p.color.name}${dead ? ' — éliminé' : ''}"
-        aria-label="${p.color.name}${dead ? ' éliminé' : ', cliquer pour éliminer'}">
-      <span class="player-card-svg">${svg}</span>
-      <span class="player-card-name">${p.color.name}</span>
+        aria-label="${p.color.name}${dead ? ', éliminé' : ', toucher pour éliminer'}">
+      <span class="player-card-svg">${crewSVGc(p.color.hex, 'crewmate', 6)}</span>
+      <span class="player-card-text">
+        <span class="player-card-name">${p.color.name}</span>
+        ${dead ? '<span class="player-card-state">Éliminé</span>' : ''}
+      </span>
+      ${pulseSVG(dead, i)}
     </button>`;
   }).join('');
   return `
     <div class="players-panel">
       <div class="players-panel-header">
-        <span class="players-panel-title">Joueurs en vie</span>
-        <span class="players-panel-count">${alive} / ${total}</span>
+        <span class="players-panel-title">Équipage</span>
+        <span class="players-panel-count">${alive} / ${total} en vie</span>
       </div>
-      <div class="players-panel-progress">
-        <div class="players-panel-fill" style="width:${pct}%"></div>
-      </div>
-      <div class="players-list">${cards}</div>
-      ${getTrackersHTML(mode)}
+      <div class="players-list">${slots}</div>
     </div>
   `;
 }
@@ -632,42 +483,33 @@ function togglePlayer(id) {
   const key = playerKey(mode, id);
   if (state[key]) delete state[key];
   else state[key] = true;
+  // Un clic qui termine la partie se confirme : l'ecran de fin ne propose
+  // que "Nouvelle Partie", une erreur ferait tout perdre.
+  const ending = getPlayersOutcome(mode, state);
+  if (ending && !confirmGameEnd(ending === 'defeat' ? 'Victoire des Impostors' : 'Victoire des Crewmates')) return;
   savePlayersState(state);
   const panel = document.querySelector('#quest-sheet-content .players-panel');
   if (panel) panel.outerHTML = renderPlayersPanel();
-  checkImpostorVictory();
-  checkCrewmateVictory();
+  if (ending === 'defeat') showDefeat('parity');
+  if (ending === 'victory') showVictory('impostors-down');
 }
 
-// Victoire automatique des Impostors quand ils sont aussi nombreux que
-// les autres joueurs vivants (Crewmates / Sheriff / Engineer).
-function checkImpostorVictory() {
-  const mode = getCurrentMode();
-  const state = loadPlayersState();
+// Issue de la partie selon les joueurs vivants, ou null si elle continue.
+//   'victory' : tous les Impostors sont elimines.
+//   'defeat'  : les Impostors sont aussi nombreux que les autres joueurs vivants.
+function getPlayersOutcome(mode, state) {
   const roster = getCurrentRoster();
-  const aliveImps = roster.filter(p =>
-    p.type === 'impostor' && !state[playerKey(mode, p.id)]
-  ).length;
-  const aliveOthers = roster.filter(p =>
-    p.type !== 'impostor' && !state[playerKey(mode, p.id)]
-  ).length;
-  if (aliveImps > 0 && aliveImps >= aliveOthers) {
-    showDefeat('parity');
-  }
-}
-
-// Victoire automatique des Crewmates quand tous les Impostors sont elimines.
-function checkCrewmateVictory() {
-  const mode = getCurrentMode();
-  const state = loadPlayersState();
-  const roster = getCurrentRoster();
+  const isAlive = p => !state[playerKey(mode, p.id)];
   const totalImps = roster.filter(p => p.type === 'impostor').length;
-  const aliveImps = roster.filter(p =>
-    p.type === 'impostor' && !state[playerKey(mode, p.id)]
-  ).length;
-  if (totalImps > 0 && aliveImps === 0) {
-    showVictory('impostors-down');
-  }
+  const aliveImps = roster.filter(p => p.type === 'impostor' && isAlive(p)).length;
+  const aliveOthers = roster.filter(p => p.type !== 'impostor' && isAlive(p)).length;
+  if (totalImps > 0 && aliveImps === 0) return 'victory';
+  if (aliveImps > 0 && aliveImps >= aliveOthers) return 'defeat';
+  return null;
+}
+
+function confirmGameEnd(result) {
+  return confirm(`${result}\nTerminer la partie ?`);
 }
 
 // Etat du sabotage global : 1 declenchement max par partie, 3 missions tirees
@@ -692,7 +534,8 @@ function setSabotageForMode(mode, value) {
 function buildQuestSheet() {
   const cfg = getModeConfig(getCurrentMode());
   const mode = getCurrentMode();
-  const state = loadQuestProgress();
+  // L'apercu d'impression clone une fiche vierge (livret), sans la partie en cours
+  const state = IS_PRINT_FRAME ? {} : loadQuestProgress();
   const filtered = MISSIONS_DATA.filter(m => m.id <= cfg.missions);
   // Pagination par mode :
   //   8j  -> 1 page (8 missions)
@@ -710,9 +553,12 @@ function buildQuestSheet() {
 
   const isChecked = (missionId, idx) => state[questCheckKey(mode, missionId, idx)] ? ' checked' : '';
 
+  // Ligne de mission : numero (rouge = etage, bleu = RDC), etage en clair, salle
+  // (masquee pendant la partie : les joueurs la decouvrent), 3 cases a cocher.
   const rowHTML = (m) => `
     <div class="quest-row" data-row-mission="${m.id}">
-      <div class="quest-row-num ${MISSION_FLOOR_BY_ID[m.id]}">N°${String(m.id).padStart(2,'0')}</div>
+      <div class="quest-row-num ${MISSION_FLOOR_BY_ID[m.id]}">N°${pad2(m.id)}</div>
+      <div class="quest-row-floor">${MISSION_FLOOR_BY_ID[m.id] === 'etage' ? 'Étage' : 'RDC'}</div>
       <div class="quest-row-room">${m.room}</div>
       <div class="quest-checkboxes">
         <div class="quest-checkbox${isChecked(m.id, 0)}" data-mission="${m.id}" data-idx="0" title="Joueur 1"></div>
@@ -722,50 +568,60 @@ function buildQuestSheet() {
     </div>
   `;
 
-  const trackersHTML = getTrackersHTML(mode);
-
-  // Les trackers vont toujours sur la derniere page rendue.
-  const pageBlockHTML = (rows, withTrackers) => `
+  // Un bloc par page du livret (le livret clone ces .quest-floor-block)
+  const pageBlockHTML = (rows) => `
     <div class="quest-floor-block">
       <div class="quest-page-header">
         <div class="quest-page-header-title">QUESTS</div>
         <div class="quest-page-header-meta">Cocher les missions au fur et à mesure</div>
       </div>
       <div class="quest-rows">${rows.map(rowHTML).join('')}</div>
-      ${withTrackers ? trackersHTML : ''}
     </div>
   `;
 
   const html = `
-    <div class="quest-main">
+    <div class="game-head">
+      <h2 class="game-title">Partie en cours</h2>
+      <div class="game-actions">
+        ${themeToggleHTML()}
+        <button type="button" class="btn-chunky small" onclick="resetCurrentGame()">Recommencer</button>
+        <button type="button" class="btn-chunky small" onclick="exitGame()">Quitter</button>
+      </div>
       <div class="quest-timer-bar">
-        <span class="quest-timer-label">⏱ Temps restant</span>
+        <span class="quest-timer-label">Temps restant</span>
         <span class="quest-timer-display">40:00</span>
-        <button type="button" class="quest-timer-btn" onclick="toggleQuestTimer()" title="Lancer / mettre en pause le timer">▶</button>
+        <button type="button" class="quest-timer-btn" onclick="toggleQuestTimer()" aria-label="Lancer le minuteur"></button>
       </div>
-      <div class="quest-progress">
-        <div class="quest-progress-label">
-          <span class="quest-progress-title">Progression des missions</span>
-          <span class="quest-progress-text">0 / 0</span>
-        </div>
-        <div class="quest-progress-bar">
-          <div class="quest-progress-bar-fill" style="width:0%"></div>
-        </div>
-      </div>
-      <div class="quest-victory" style="display:none">
+    </div>
+    <div class="quest-progress">
+      <span class="quest-progress-title">Missions de l'équipage</span>
+      <div class="quest-progress-bar"><div class="quest-progress-bar-fill" style="width:0%"></div></div>
+      <span class="quest-progress-text">0 / 0</span>
+    </div>
+    <div class="quest-victory" style="display:none">
+      <div class="end-card win">
         <div class="quest-victory-title">CREWMATES WIN</div>
         <div class="quest-victory-sub">Toutes les missions ont été terminées</div>
-        <button type="button" class="quest-newgame-btn" onclick="newGame()">Nouvelle Partie</button>
+        <button type="button" class="quest-newgame-btn btn-chunky" onclick="newGame()">Nouvelle partie</button>
       </div>
-      <div class="quest-defeat" style="display:none">
+    </div>
+    <div class="quest-defeat" style="display:none">
+      <div class="end-card lose">
         <div class="quest-defeat-title">IMPOSTORS WIN</div>
         <div class="quest-defeat-sub">Le temps est écoulé</div>
-        <button type="button" class="quest-newgame-btn red" onclick="newGame()">Nouvelle Partie</button>
+        <button type="button" class="quest-newgame-btn btn-chunky red" onclick="newGame()">Nouvelle partie</button>
       </div>
-      ${pageBlockHTML(page1, page2.length === 0)}
-      ${page2.length > 0 ? pageBlockHTML(page2, true) : ''}
     </div>
-    ${renderPlayersPanel()}
+    <div class="game-body">
+      <div class="quest-main">
+        <div class="quest-blocks">
+          ${pageBlockHTML(page1)}
+          ${page2.length > 0 ? pageBlockHTML(page2) : ''}
+        </div>
+        ${getTrackersHTML(mode)}
+      </div>
+      ${renderPlayersPanel()}
+    </div>
   `;
   document.getElementById('quest-sheet-content').innerHTML = html;
   updateQuestProgress();
@@ -780,6 +636,8 @@ function buildQuestSheet() {
                      : TIMER_DURATION_MS;
     renderTimer(remaining);
   }
+  // L'apercu d'impression ne touche jamais a la partie en cours
+  if (IS_PRINT_FRAME) return;
   // Si le timer avait expire avant un reload : reaffiche l'overlay defaite
   if (localStorage.getItem(TIMER_EXPIRED_KEY)) {
     const reason = localStorage.getItem(DEFEAT_REASON_KEY) || 'time';
@@ -791,24 +649,33 @@ function buildQuestSheet() {
   }
 }
 
+// Nombre de cases a cocher pour la victoire "missions" : uniquement les
+// missions des non-Impostors (3 par carte). Les Impostors font semblant
+// mais ne cochent pas : la fiche garde 3 cases par mission, pour ne rien
+// reveler, et certaines restent vides en fin de partie.
+function getCrewMissionTarget(cfg) {
+  return 3 * (cfg.crew + (cfg.sheriff ? 1 : 0) + (cfg.engineer ? 1 : 0));
+}
+
+function countCheckedQuestBoxes(content) {
+  return content.querySelectorAll('.quest-checkbox[data-idx].checked').length;
+}
+
 // Met à jour la barre (texte + remplissage) selon les cases joueur cochees.
-// Declenche la victoire "missions" lorsque toutes les cases sont cochees.
+// Declenche la victoire "missions" quand les cases des Crewmates sont cochees.
 // Une fois la victoire/defaite declenchee, l'overlay reste jusqu'au newGame().
 function updateQuestProgress() {
   const content = document.getElementById('quest-sheet-content');
   if (!content) return;
-  const playerBoxes = content.querySelectorAll(
-    '.quest-checkbox[data-idx="0"], .quest-checkbox[data-idx="1"], .quest-checkbox[data-idx="2"]'
-  );
-  const total = playerBoxes.length;
-  const done  = Array.from(playerBoxes).filter(b => b.classList.contains('checked')).length;
-  const pct   = total ? Math.round((done / total) * 100) : 0;
+  const target = getCrewMissionTarget(getModeConfig(getCurrentMode()));
+  const done   = Math.min(countCheckedQuestBoxes(content), target);
+  const pct    = target ? Math.round((done / target) * 100) : 0;
   const fill = content.querySelector('.quest-progress-bar-fill');
   const text = content.querySelector('.quest-progress-text');
   if (fill) fill.style.width = pct + '%';
-  if (text) text.textContent = `${done} / ${total}`;
+  if (text) text.textContent = `${done} / ${target}`;
 
-  if (total > 0 && done === total && !localStorage.getItem(VICTORY_KEY)) {
+  if (target > 0 && done >= target && !localStorage.getItem(VICTORY_KEY)) {
     showVictory('missions');
   }
 }
@@ -902,6 +769,12 @@ function initQuestSheetListeners() {
     const mission = box.dataset.mission;
     const idx = box.dataset.idx;
     if (mission == null || idx == null) return;
+    // Case qui atteint le total des Crewmates = victoire : on confirme d'abord (cf. togglePlayer)
+    if (!box.classList.contains('checked')) {
+      const target = getCrewMissionTarget(getModeConfig(getCurrentMode()));
+      const done = countCheckedQuestBoxes(content);
+      if (done + 1 === target && !localStorage.getItem(VICTORY_KEY) && !confirmGameEnd('Victoire des Crewmates')) return;
+    }
     box.classList.toggle('checked');
     const state = loadQuestProgress();
     const key = questCheckKey(getCurrentMode(), mission, idx);
@@ -921,13 +794,82 @@ function showTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   const sect = document.getElementById('tab-' + name);
   if (sect) sect.classList.add('active');
-  // Support à la fois l'appel via onclick (event défini) et programmatique
-  const btn = (typeof event !== 'undefined' && event && event.currentTarget) ||
-              document.querySelector(`.tab-btn[onclick*="'${name}'"]`);
-  if (btn && btn.classList) btn.classList.add('active');
+  const btn = document.querySelector(`.tab-btn[onclick*="'${name}'"]`);
+  if (btn) btn.classList.add('active');
 
   // Cache la nav quand on est sur l'accueil (apparait au clic sur un mode)
   document.body.classList.toggle('on-accueil', name === 'accueil');
+  // L'apercu d'impression ne se charge qu'a l'ouverture de l'onglet
+  if (name === 'impressions' && !IS_PRINT_FRAME) refreshPrintPreview();
+  window.scrollTo(0, 0);
+  if (name === 'all') fitCardsGrid();
+}
+
+// ═══════════════════════════════════════════════════
+// THEME CLAIR / SOMBRE (bouton ; par defaut, celui de l'appareil)
+// ═══════════════════════════════════════════════════
+// Interrupteur clair / sombre comme celui de l'Atelier Instagram (demande de
+// Fabrice) : la pastille glisse, soleil a gauche, lune a droite. L'ancien
+// double bouton etait trompeur (le bouton actif etait sombre en mode clair).
+const THEME_KEY = 'among-us:theme:v1';
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  syncThemeSwitches();
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
+}
+function toggleTheme() {
+  setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+}
+function syncThemeSwitches() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.querySelectorAll('.theme-switch').forEach(b => b.setAttribute('aria-checked', String(dark)));
+}
+function themeToggleHTML() {
+  return `<button type="button" class="theme-switch" role="switch" aria-checked="${document.documentElement.dataset.theme === 'dark'}" aria-label="Mode sombre" title="Mode sombre" onclick="toggleTheme()"><span class="ts-knob"><svg class="ts-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M5.1 18.9l1.7-1.7M17.2 6.8l1.7-1.7"/></svg><svg class="ts-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.7A8.6 8.6 0 0 1 9.3 3.6a8.6 8.6 0 1 0 11.1 11.1z"/></svg></span></button>`;
+}
+// Les interrupteurs fixes (navigation, accueil) sont poses au demarrage
+function renderThemeSwitches() {
+  document.querySelectorAll('[data-theme-switch]').forEach(el => { el.innerHTML = themeToggleHTML(); });
+}
+
+// ═══════════════════════════════════════════════════
+// IMPRESSIONS : apercu fidele (ce qui s'affiche est ce qui s'imprime)
+// ═══════════════════════════════════════════════════
+const PRINT_SUBTABS = {
+  'tab-print':           'printPages',
+  'tab-defis-print':     'printPages',
+  'tab-pancartes-print': 'printPages',
+  'tab-quests-print':    'printPages',
+  'tab-livret-print':    'printPages',
+};
+let currentPrintSubtab = 'tab-print';
+
+// Recharge l'apercu (iframe) pour le sous-onglet et le mode courants
+function refreshPrintPreview() {
+  const frame = document.getElementById('print-frame');
+  if (!frame) return;
+  document.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.target === currentPrintSubtab));
+  const src = `./?apercu=${currentPrintSubtab}&mode=${getCurrentMode()}`;
+  if (frame.dataset.src === src) return;
+  frame.dataset.src = src;
+  frame.style.height = '';
+  frame.classList.add('loading');
+  frame.src = src;
+}
+
+// Hauteur de l'iframe = hauteur de l'apercu (pas de double barre de defilement)
+function fitPrintFrame() {
+  const frame = document.getElementById('print-frame');
+  // + epaisseur des bordures du cadre (la hauteur CSS les inclut)
+  try { frame.style.height = (frame.contentDocument.documentElement.scrollHeight + frame.offsetHeight - frame.clientHeight) + 'px'; } catch {}
+  frame.classList.remove('loading');
+}
+
+// Imprime le contenu de l'apercu, et seulement lui
+function printCurrent() {
+  const frame = document.getElementById('print-frame');
+  const fn = PRINT_SUBTABS[currentPrintSubtab];
+  try { frame.contentWindow[fn](); } catch { alert("L'aperçu n'est pas encore prêt. Réessayez dans un instant."); }
 }
 
 // Sélection du mode de jeu depuis la page d'accueil
@@ -949,6 +891,11 @@ const MODE_NUMBERS = Object.keys(MODES).map(Number);
 const DEFAULT_MODE = 16;
 
 function getCurrentMode() {
+  // L'apercu d'impression recoit son mode dans l'adresse et ne lit/ecrit rien
+  if (IS_PRINT_FRAME) {
+    const m = parseInt(URL_PARAMS.get('mode') || '0', 10);
+    return MODE_NUMBERS.includes(m) ? m : DEFAULT_MODE;
+  }
   const stored = parseInt(localStorage.getItem(GAME_MODE_KEY) || '0', 10);
   return MODE_NUMBERS.includes(stored) ? stored : DEFAULT_MODE;
 }
@@ -959,25 +906,6 @@ function getModeConfig(mode) {
 
 // Génère les boutons de sélection de mode (accueil + timer + modal Jouer) depuis MODES.
 function renderModeButtons() {
-  const home = document.getElementById('accueil-modes');
-  if (home) {
-    home.innerHTML = MODE_NUMBERS.map(n => {
-      const m = MODES[n];
-      return `<button class="accueil-mode ${m.accent}" data-mode="${n}" onclick="setGameMode(${n})">
-        <span class="amode-num">${n}</span>
-        <span class="amode-label">joueurs</span>
-        <span class="amode-meta">${m.durationMin} min</span>
-      </button>`;
-    }).join('');
-  }
-  const timer = document.getElementById('timer-modes');
-  if (timer) {
-    timer.innerHTML = MODE_NUMBERS.map(n => {
-      const m = MODES[n];
-      const activeCls = n === DEFAULT_MODE ? ' active' : '';
-      return `<button class="timer-mode-btn ${m.accent}${activeCls}" data-duration="${m.durationMin}" onclick="setTimerMode(${m.durationMin}, this)">${n} joueurs · ${m.durationMin} min</button>`;
-    }).join('');
-  }
   // Modal "Combien de joueurs ?" au clic sur Jouer : memes visuels, mais
   // chaque bouton lance directement la partie via startGame().
   const playModal = document.getElementById('play-mode-options');
@@ -1011,49 +939,17 @@ function renderSidebarModeSelector() {
   `;
 }
 
-// Genere 3 missions equitables pour un joueur (decalage N/3 pour eviter les missions consecutives)
-// Chaque mission apparait exactement 3 fois sur l'ensemble des N joueurs.
-function generateMissionsForPlayer(playerIdx, total) {
-  const a = Math.round(total / 3);       // ~ N/3
-  const b = Math.round((2 * total) / 3); // ~ 2N/3
-  return [
-    (playerIdx % total) + 1,
-    ((playerIdx + a) % total) + 1,
-    ((playerIdx + b) % total) + 1,
-  ];
-}
-
-// Retourne les missions pour une carte donnee.
-//   Mode 16j : utilise les donnees hardcodees (deja parfaitement equilibrees).
-//   Modes 8j/12j : distribution cyclique automatique (chaque joueur 3 missions, chaque mission 3x).
-function getCardMissions(role, indexInRole, cfg, globalIdx) {
-  if (cfg.missions === 16) {
-    if (role === 'crewmate') return crewmatesData[indexInRole].missions;
-    if (role === 'impostor') return impostorsData[indexInRole].missions;
-    if (role === 'sheriff')  return sheriffData.missions;
-    if (role === 'engineer') return engineerData.missions;
-  }
-  return generateMissionsForPlayer(globalIdx, cfg.missions);
-}
-
 // Applique un mode sans naviguer ailleurs : persiste, sync timer, re-render
-// le contenu mode-dependant. Brique commune a setGameMode / startGame /
-// setExplorationMode.
+// le contenu mode-dependant. Brique commune a startGame et setExplorationMode.
 function applyModeNoNav(mode) {
   if (!MODE_NUMBERS.includes(mode)) return false;
   localStorage.setItem(GAME_MODE_KEY, String(mode));
   const minutes = MODES[mode].durationMin;
-  if (minutes && typeof setTimerMode === 'function') {
-    const btn = document.querySelector(`.timer-mode-btn[data-duration="${minutes}"]`);
-    if (btn) setTimerMode(minutes, btn);
-  }
+  if (minutes) setTimerMode(minutes);
   applyGameMode();
   if (typeof renderSidebarModeSelector === 'function') renderSidebarModeSelector();
+  if (document.getElementById('tab-impressions')?.classList.contains('active')) refreshPrintPreview();
   return true;
-}
-
-function setGameMode(mode) {
-  if (applyModeNoNav(mode)) showTab('all');
 }
 
 // Change le mode d'exploration depuis le selecteur de la sidebar (hors partie).
@@ -1080,25 +976,14 @@ function applyGameMode() {
   if (typeof buildLivret === 'function')          buildLivret();
   if (typeof buildPrintPages === 'function')      buildPrintPages();
   if (typeof buildDefisPrintPages === 'function') buildDefisPrintPages();
+  if (typeof buildQuestsPrintPage === 'function') buildQuestsPrintPage();
 
-  // Met a jour l'indicateur de mode (badge flottant top-right)
-  const indicator = document.getElementById('mode-indicator');
-  if (indicator) {
-    const numEl = document.getElementById('mode-num');
-    if (numEl) numEl.textContent = String(mode);
-
-    indicator.classList.remove(...MODE_NUMBERS.map(n => `mode-${MODES[n].accent}`));
-    const accent = MODES[mode]?.accent;
-    if (accent) indicator.classList.add(`mode-${accent}`);
-
-    // Visible seulement si l'utilisateur a explicitement choisi un mode (storage rempli)
-    const stored = localStorage.getItem(GAME_MODE_KEY);
-    indicator.classList.toggle('visible', !!stored);
-  }
 }
 
-// Affiche un sous-onglet dans l'onglet Impressions (cards / defis / pancartes)
+// Affiche un sous-onglet dans l'onglet Impressions (cartes / defis / pancartes / livret).
+// Sur la page, il recharge l'apercu ; dans l'apercu, il affiche ce sous-onglet.
 function showSubTab(id) {
+  if (!IS_PRINT_FRAME) { currentPrintSubtab = id; refreshPrintPreview(); return; }
   const wrapper = document.getElementById('tab-impressions');
   if (!wrapper) return;
   wrapper.querySelectorAll('.subtab').forEach(s => s.classList.remove('active'));
@@ -1109,90 +994,22 @@ function showSubTab(id) {
   if (btn) btn.classList.add('active');
 }
 
-// Imprime l'onglet "Cartes à imprimer" (ajoute .print-active pour activer le layout print)
-function printCardsTab() {
-  const tabPrint = document.getElementById('tab-print');
-  const wrapper = document.getElementById('tab-impressions');
-  if (!tabPrint) return;
-
-  // Neutralise les marges par defaut du browser (sinon elles s'ajoutent au padding CSS)
-  let styleEl = document.getElementById('__cards-print-style');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = '__cards-print-style';
-    styleEl.media = 'print';
-    styleEl.textContent = `@page { size: A4 portrait; margin: 0 !important; }`;
-    document.head.appendChild(styleEl);
-  }
-
-  // Le wrapper #tab-impressions doit aussi avoir print-active pour ne pas etre cache
-  // par la regle @media print { .section { display: none } }
-  if (wrapper) wrapper.classList.add('print-active');
-  tabPrint.classList.add('print-active');
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => {
-      tabPrint.classList.remove('print-active');
-      if (wrapper) wrapper.classList.remove('print-active');
-    }, 400);
-  }, 100);
-}
-
-// Imprime l'onglet "Défis à imprimer"
-function printDefisTab() {
-  const tab = document.getElementById('tab-defis-print');
-  const wrapper = document.getElementById('tab-impressions');
-  if (!tab) return;
-
-  // Injecte une regle @page pour neutraliser les marges par defaut du browser
-  // (sinon le browser ajoute ses propres marges en plus du padding CSS)
-  let styleEl = document.getElementById('__defis-print-style');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = '__defis-print-style';
-    styleEl.media = 'print';
-    styleEl.textContent = `@page { size: A4 portrait; margin: 0 !important; }`;
-    document.head.appendChild(styleEl);
-  }
-
-  if (wrapper) wrapper.classList.add('print-active');
-  tab.classList.add('print-active');
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => {
-      tab.classList.remove('print-active');
-      if (wrapper) wrapper.classList.remove('print-active');
-    }, 400);
-  }, 100);
-}
-
-// Construit le HTML d'un dos de carte en remplaçant l'orange par une autre couleur
-function backCardHTMLColored(color) {
-  return BACK_CARD_HTML.replaceAll('#ff6b00', color);
-}
-
-// Imprime l'onglet "Pancartes à imprimer"
-function printPancartesTab() {
-  const tab = document.getElementById('tab-pancartes-print');
-  const wrapper = document.getElementById('tab-impressions');
-  if (!tab) return;
-  let styleEl = document.getElementById('__pancartes-print-style');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = '__pancartes-print-style';
-    styleEl.media = 'print';
-    styleEl.textContent = `@page { size: A4 portrait; margin: 0 !important; }`;
-    document.head.appendChild(styleEl);
-  }
-  if (wrapper) wrapper.classList.add('print-active');
-  tab.classList.add('print-active');
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => {
-      tab.classList.remove('print-active');
-      if (wrapper) wrapper.classList.remove('print-active');
-    }, 400);
-  }, 100);
+// Pancarte du style C : personnage blanc + pastille (coche ou croix), mot en grand
+function pancarteCHTML(kind) {
+  const libre = kind === 'libre';
+  const badge = libre
+    ? `<circle cx="80" cy="96" r="21" fill="#4fd15a" stroke="${INK}" stroke-width="5"/><path d="M70 96 L77 103 L90 88" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<circle cx="80" cy="96" r="21" fill="#ff4d5e" stroke="${INK}" stroke-width="5"/><path d="M72 88 L88 104 M88 88 L72 104" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`;
+  const svg = crewSVGc('#ffffff')
+    .replace('viewBox="0 0 100 124"', 'viewBox="0 0 106 124"')
+    .replace(/<\/svg>\s*$/, badge + '</svg>');
+  return `<div class="pancarte-c ${kind}">
+    ${svg}
+    <div class="pancarte-c-text">
+      <b>${libre ? 'LIBRE' : 'SABOTÉE'}</b>
+      <span>${libre ? 'Accès autorisé pour tous' : 'Ingénieur seulement'}</span>
+    </div>
+  </div>`;
 }
 
 // Génère les 2 pages d'impression des pancartes (recto + verso colore)
@@ -1200,12 +1017,8 @@ function buildPancartesPrintPages() {
   const container = document.getElementById('pancartes-print-container');
   if (!container) return;
 
-  const sourceLibre   = document.querySelector('#tab-sabotage .pancarte-big.libre');
-  const sourceSabotee = document.querySelector('#tab-sabotage .pancarte-big.sabotee');
-  if (!sourceLibre || !sourceSabotee) return;
-
-  const libreHTML   = sourceLibre.outerHTML;
-  const saboteeHTML = sourceSabotee.outerHTML;
+  const libreHTML = pancarteCHTML('libre');
+  const saboteeHTML = pancarteCHTML('sabotee');
 
   // Pancarte recto/verso : LIBRE (vert) au recto, SABOTEE (rouge) au dos.
   // 2 exemplaires par feuille -> 2 pancartes flippables (vert devant / rouge derriere).
@@ -1228,7 +1041,28 @@ function buildPancartesPrintPages() {
   `;
 }
 
-// Génère les pages d'impression des défis (recto/verso, 4 par page)
+// Carte de defi au format paysage, pour
+// l'accrocher au mur (bandeau de couleur, numero en grand, texte lisible de loin).
+function defiCardHTML(d) {
+  const floor = d.color === 'red' ? 'ÉTAGE' : 'RDC';
+  const long = d.text.length > 140 ? ' long' : '';
+  return `
+    <div class="defi-card ${d.color} style-c${long}">
+      <div class="defi-side"><small>DÉFI</small><b>${pad2(d.num)}</b><span>${floor}</span></div>
+      <div class="defi-main">
+        <div class="defi-text">${d.text}</div>
+        <div class="defi-ft">${crewSVGc(d.color === 'red' ? '#f2545b' : '#3d8bfd', 'crewmate', 7)}Mission ${d.color === 'red' ? "à l'étage" : 'au rez-de-chaussée'}</div>
+      </div>
+    </div>`;
+}
+
+// Dos des defis : medaillon (les rayures de la couleur du defi sont portees par la page)
+function defiBackHTML(color) {
+  return `<div class="defi-back style-c ${color}"><div class="defi-back-medal">DÉFI</div></div>`;
+}
+
+// Génère les pages d'impression des défis : 2 par feuille A4, en paysage
+// (format A5, a accrocher au mur), chaque recto suivi de son verso.
 function buildDefisPrintPages() {
   const container = document.getElementById('defis-print-container');
   if (!container) return;
@@ -1236,56 +1070,22 @@ function buildDefisPrintPages() {
   const cfg = getModeConfig(getCurrentMode());
   const reds  = DEFIS.filter(d => d.color === 'red'  && d.num <= cfg.missions);
   const blues = DEFIS.filter(d => d.color === 'blue' && d.num <= cfg.missions);
-  // Localisations vertes : taches etage + RDC, condensees en 2 cartes (1 par etage) pour economiser le papier
-  const etageItems = TACHES_ETAGE.filter(t => t.num <= cfg.missions);
-  const rdcItems   = TACHES_RDC  .filter(t => t.num <= cfg.missions);
-  const PER_PAGE = 4;
-  const RED_HEX   = '#ff3860'; // var(--neon-red)
-  const BLUE_HEX  = '#6ba6ff'; // var(--neon-blue)
-  const GREEN_HEX = '#4cff9d'; // var(--neon-green)
-
-  const defiCardHTML = (d) => `
-    <div class="defi-card ${d.color}">
-      <div class="defi-header">
-        <div class="defi-icon-wrap">${defiIconSVG(d.color)}</div>
-        <div class="defi-number">DÉFI N°${String(d.num).padStart(2,'0')}</div>
-        <div class="defi-badge">${d.color === 'red' ? 'ÉTAGE' : 'RDC'}</div>
-      </div>
-      <div class="defi-text">${d.text}</div>
-    </div>
-  `;
-
-  // Carte recapitulative : titre (TACHES ETAGE / RDC) + liste de tous les lieux
-  const lieuSummaryCardHTML = (title, items, badge) => {
-    const lines = items.map(t =>
-      `<div class="lieu-line"><span class="lieu-num">N°${String(t.num).padStart(2,'0')}</span><span class="lieu-name">${t.lieu}</span></div>`
-    ).join('');
-    return `
-      <div class="defi-card green">
-        <div class="defi-header">
-          <div class="defi-icon-wrap">${defiIconSVG('green')}</div>
-          <div class="defi-number">${title}</div>
-          <div class="defi-badge">${badge}</div>
-        </div>
-        <div class="defi-text lieu-list">${lines}</div>
-      </div>
-    `;
-  };
+  const PER_PAGE = 2;
 
   let html = '';
   let pageNum = 1;
 
-  function buildSet(items, colorClass, hexColor) {
+  function buildSet(items, colorClass) {
     let setHtml = '';
     for (let i = 0; i < items.length; i += PER_PAGE) {
       const chunk = items.slice(i, i + PER_PAGE);
       const cards = chunk.map(defiCardHTML).join('');
-      // Toujours 4 dos par page (uniforme), peu importe le nb de cartes recto
-      const backsHTML = Array(PER_PAGE).fill(backCardHTMLColored(hexColor)).join('');
+      // Toujours 2 dos par page (uniforme), peu importe le nb de cartes recto
+      const backsHTML = Array.from({ length: PER_PAGE }, () => defiBackHTML(colorClass)).join('');
 
       setHtml += `
         <div class="print-page defi-recto">
-          <div class="print-page-label">RECTO ${colorClass.toUpperCase()} — PAGE ${pageNum} (${chunk.length} défi${chunk.length > 1 ? 's' : ''})</div>
+          <div class="print-page-label">RECTO ${colorClass === 'red' ? 'ÉTAGE' : 'RDC'} — PAGE ${pageNum} (${chunk.length} défi${chunk.length > 1 ? 's' : ''})</div>
           <div class="defi-print-grid">${cards}</div>
         </div>
       `;
@@ -1293,7 +1093,7 @@ function buildDefisPrintPages() {
 
       setHtml += `
         <div class="print-page defi-verso defi-verso-${colorClass}">
-          <div class="print-page-label">VERSO ${colorClass.toUpperCase()} — PAGE ${pageNum}</div>
+          <div class="print-page-label">VERSO ${colorClass === 'red' ? 'ÉTAGE' : 'RDC'} — PAGE ${pageNum}</div>
           <div class="defi-print-grid">${backsHTML}</div>
         </div>
       `;
@@ -1302,80 +1102,45 @@ function buildDefisPrintPages() {
     return setHtml;
   }
 
-  html += buildSet(reds,  'red',  RED_HEX);
-  html += buildSet(blues, 'blue', BLUE_HEX);
-
-  // Pages "lieux" : 2 cartes (ETAGE + RDC) sur une seule page recto, suivies du verso vert
-  if (etageItems.length || rdcItems.length) {
-    const greenBacks = Array(2).fill(backCardHTMLColored(GREEN_HEX)).join('');
-    html += `
-      <div class="print-page defi-recto defi-recto-summary">
-        <div class="print-page-label">RECTO GREEN — PAGE ${pageNum} (2 cartes)</div>
-        <div class="defi-print-grid defi-print-grid-summary">
-          ${lieuSummaryCardHTML('TÂCHES ÉTAGE', etageItems, 'ÉTAGE')}
-          ${lieuSummaryCardHTML('TÂCHES RDC',   rdcItems,   'RDC')}
-        </div>
-      </div>
-    `;
-    pageNum++;
-    html += `
-      <div class="print-page defi-verso defi-verso-green defi-verso-summary">
-        <div class="print-page-label">VERSO GREEN — PAGE ${pageNum}</div>
-        <div class="defi-print-grid defi-print-grid-summary">${greenBacks}</div>
-      </div>
-    `;
-    pageNum++;
-  }
+  html += buildSet(reds,  'red');
+  html += buildSet(blues, 'blue');
+  // (Plus de pages « lieux » : le Plan des missions du livret les remplace.)
 
   container.innerHTML = html;
 }
 
 
 // ═══════════════════════════════════════════════════
-// DÉFIS & TÂCHES
+// DÉFIS
 // ═══════════════════════════════════════════════════
-// DEFIS.color est la SOURCE DE VERITE pour le couple (couleur / etage).
-//   red  -> defi etage  -> N° rouge dans la fiche quests, tache zone ETAGE
-//   blue -> defi RDC    -> N° bleu  dans la fiche quests, tache zone RDC
+// Le defi N se trouve dans la salle de la mission N. Sa couleur est derivee
+// de l'etage de cette salle (ROOM_FLOOR) :
+//   red  -> defi etage  -> N° rouge sur les cartes et la fiche Quests
+//   blue -> defi RDC    -> N° bleu  sur les cartes et la fiche Quests
 const DEFIS = [
-  { num:  1, color: "red",  text: "Danse pendant une minute sans t'arrêter, peu importe où tu te trouves." },
-  { num:  2, color: "blue", text: "Tu n'as plus le droit de descendre jusqu'à la fin du prochain meeting." },
-  { num:  3, color: "red",  text: "Tu dois te déplacer sans faire aucun bruit jusqu'au prochain meeting." },
-  { num:  4, color: "red",  text: "Fais la statue devant le Hublot en prenant une drôle de pose pendant 30 secondes. Si quelqu'un te voit, tu dois rester dans cette position jusqu'à ce qu'une autre personne te parle." },
-  { num:  5, color: "blue", text: "Tu dois te déplacer en marche arrière jusqu'à la fin du prochain meeting." },
-  { num:  6, color: "blue", text: "Suis le joueur le plus proche de toi pendant 10 secondes sans lui expliquer pourquoi." },
-  { num:  7, color: "blue", text: "Mets tes chaussures dans tes mains et applaudis dès que tu entres dans une pièce, jusqu'à ce que tu reviennes dans la Grande Salle." },
-  { num:  8, color: "red",  text: "Fais 5 pompes immédiatement. Si tu ne peux pas, chante une comptine à la place." },
-  { num:  9, color: "red",  text: "Pendant 2 minutes tu dois parler uniquement en chuchotant." },
-  { num: 10, color: "red",  text: "Baisse les bras, marche les jambes écartées et dis « suspect » à chaque personne que tu croises, jusqu'au prochain meeting." },
-  { num: 11, color: "red",  text: "Tu n'as plus le droit d'aller à l'étage jusqu'à la fin du prochain meeting." },
-  { num: 12, color: "blue", text: "Répète tout ce que dit le joueur le plus proche de toi jusqu'au prochain meeting." },
-  { num: 13, color: "blue", text: "Raconte une blague à un autre joueur. S'il rit, il lui est interdit de parler jusqu'au prochain meeting." },
-  { num: 14, color: "red",  text: "Monte et descends les escaliers 2 fois de suite avant de pouvoir aller où tu veux." },
-  { num: 15, color: "blue", text: "Tu dois faire semblant de parler dans un talkie-walkie à chaque fois que tu t'adresses à quelqu'un, jusqu'au prochain meeting. N'oublie pas de dire « Terminé » à la fin de chaque phrase." },
-  { num: 16, color: "red",  text: "Interdiction de prononcer le prénom d'un autre joueur. Tu dois inventer un surnom pour chacun jusqu'à la fin de la partie." },
-];
+  { num:  1, short: "Danser une minute", text: "Danse pendant une minute sans t'arrêter, peu importe où tu te trouves." },
+  { num:  2, short: "Interdit d'aller à l'étage", text: "Tu n'as plus le droit d'aller à l'étage jusqu'à la fin du prochain meeting." },
+  { num:  3, short: "Interdit de descendre", text: "Tu n'as plus le droit de descendre jusqu'à la fin du prochain meeting." },
+  { num:  4, short: "Répéter son voisin", text: "Répète tout ce que dit le joueur le plus proche de toi jusqu'au prochain meeting." },
+  { num:  5, short: "Se déplacer sans bruit", text: "Tu dois te déplacer sans faire aucun bruit jusqu'au prochain meeting." },
+  { num:  6, short: "Raconter une blague", text: "Raconte une blague à un autre joueur. S'il rit, il lui est interdit de parler jusqu'au prochain meeting." },
+  { num:  7, short: "La statue du Hublot", text: "Fais la statue devant le Hublot en prenant une drôle de pose pendant 30 secondes. Si quelqu'un te voit, tu dois rester dans cette position jusqu'à ce qu'une autre personne te parle." },
+  { num:  8, short: "Monter et descendre 2 fois", text: "Monte et descends les escaliers 2 fois de suite avant de pouvoir aller où tu veux." },
+  { num:  9, short: "Marcher à reculons", text: "Tu dois te déplacer en marche arrière jusqu'à la fin du prochain meeting." },
+  { num: 10, short: "Le talkie-walkie", text: "Tu dois faire semblant de parler dans un talkie-walkie à chaque fois que tu t'adresses à quelqu'un, jusqu'au prochain meeting. N'oublie pas de dire « Terminé » à la fin de chaque phrase." },
+  { num: 11, short: "Suivre le plus proche", text: "Suis le joueur le plus proche de toi pendant 10 secondes sans lui expliquer pourquoi." },
+  { num: 12, short: "Prénoms interdits", text: "Interdiction de prononcer le prénom d'un autre joueur. Tu dois inventer un surnom pour chacun jusqu'à la fin de la partie." },
+  { num: 13, short: "Chaussures et applaudissements", text: "Mets tes chaussures dans tes mains et applaudis dès que tu entres dans une pièce, jusqu'à ce que tu reviennes dans la Grande Salle." },
+  { num: 14, short: "Chuchoter 2 minutes", text: "Pendant 2 minutes tu dois parler uniquement en chuchotant." },
+  { num: 15, short: "5 pompes ou une comptine", text: "Fais 5 pompes immédiatement. Si tu ne peux pas, chante une comptine à la place." },
+  { num: 16, short: "« Suspect » à chaque personne", text: "Baisse les bras, marche les jambes écartées et dis « suspect » à chaque personne que tu croises, jusqu'au prochain meeting." },
+].map(d => ({ ...d, color: ROOM_FLOOR[MISSIONS_DATA[d.num - 1].room] === 'etage' ? 'red' : 'blue' }));
 
-// Lookups dérivés : utilisés par la fiche quests et la grille TACHES.
+// Lookups dérivés : utilisés par les cartes, la fiche Quests et le livret.
 const DEFI_COLOR_BY_NUM = Object.fromEntries(DEFIS.map(d => [d.num, d.color]));
 const MISSION_FLOOR_BY_ID = Object.fromEntries(
   DEFIS.map(d => [d.num, d.color === 'red' ? 'etage' : 'rdc'])
 );
-
-const TACHES_ETAGE = MISSIONS_DATA.filter(m => MISSION_FLOOR_BY_ID[m.id] === 'etage').map(m => ({ num: m.id, lieu: m.room }));
-const TACHES_RDC   = MISSIONS_DATA.filter(m => MISSION_FLOOR_BY_ID[m.id] === 'rdc').map(m => ({ num: m.id, lieu: m.room }));
-
-function defiIconSVG(color) {
-  let stroke, fill;
-  if (color === "red")        { stroke = "#ff2244"; fill = "#ff224433"; }
-  else if (color === "green") { stroke = "#22cc7d"; fill = "#22cc7d33"; }
-  else                        { stroke = "#4a9eff"; fill = "#4a9eff33"; }
-  return `<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-    <path d="M 6 8 Q 6 4 16 4 Q 26 4 26 8 L 26 22 Q 26 26 22 26 L 21 26 L 21 28 L 19 28 L 19 26 L 13 26 L 13 28 L 11 28 L 11 26 L 10 26 Q 6 26 6 22 Z"
-          fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-    <rect x="10" y="8" width="12" height="5" rx="2" fill="${stroke}" opacity="0.7"/>
-  </svg>`;
-}
 
 function buildDefis() {
   const cfg = getModeConfig(getCurrentMode());
@@ -1384,37 +1149,8 @@ function buildDefis() {
   const reds  = DEFIS.filter(d => d.color === "red"  && inMode(d));
   const blues = DEFIS.filter(d => d.color === "blue" && inMode(d));
 
-  const cardHTML = (d) => `
-    <div class="defi-card ${d.color}">
-      <div class="defi-header">
-        <div class="defi-icon-wrap">${defiIconSVG(d.color)}</div>
-        <div class="defi-number">DÉFI N°${String(d.num).padStart(2,'0')}</div>
-        <div class="defi-badge">${d.color === 'red' ? 'ÉTAGE' : 'RDC'}</div>
-      </div>
-      <div class="defi-text">${d.text}</div>
-    </div>
-  `;
-
-  document.getElementById("defis-red").innerHTML  = reds.map(cardHTML).join("");
-  document.getElementById("defis-blue").innerHTML = blues.map(cardHTML).join("");
-
-  const zoneHTML = (title, icon, items) => `
-    <div class="taches-zone">
-      <div class="taches-zone-title">${icon} ${title}</div>
-      <div class="taches-list">
-        ${items.map(t => `
-          <div class="tache-item">
-            <span class="tache-num">N°${String(t.num).padStart(2,'0')}</span>
-            <span class="tache-nom">${t.lieu}</span>
-          </div>
-        `).join("")}
-      </div>
-    </div>
-  `;
-
-  document.getElementById("taches-zones").innerHTML =
-    zoneHTML("TÂCHES ÉTAGE", "", TACHES_ETAGE.filter(inMode)) +
-    zoneHTML("TÂCHES RDC",   "", TACHES_RDC.filter(inMode));
+  document.getElementById("defis-red").innerHTML  = reds.map(defiCardHTML).join("");
+  document.getElementById("defis-blue").innerHTML = blues.map(defiCardHTML).join("");
 }
 
 // ═══════════════════════════════════════════════════
@@ -1428,15 +1164,12 @@ let timerEndAt = null;          // timestamp où le timer atteindra zéro
 let timerPausedRemaining = null; // ms restantes quand mis en pause
 
 // Selecteur de mode (8 / 12 / 16 joueurs)
-function setTimerMode(minutes, btnEl) {
+function setTimerMode(minutes) {
   // Pas de changement de mode pendant qu'un timer est en cours
   if (timerEndAt) return;
 
   TIMER_DURATION_MS = minutes * 60 * 1000;
   localStorage.setItem(TIMER_MODE_KEY, String(minutes));
-
-  document.querySelectorAll('.timer-mode-btn').forEach(b => b.classList.remove('active'));
-  if (btnEl) btnEl.classList.add('active');
 
   // Reset le compte a rebours et l'affichage
   timerPausedRemaining = null;
@@ -1448,9 +1181,6 @@ function loadTimerMode() {
   const stored = parseInt(localStorage.getItem(TIMER_MODE_KEY) || '40', 10);
   const minutes = [20, 30, 40].includes(stored) ? stored : 40;
   TIMER_DURATION_MS = minutes * 60 * 1000;
-  document.querySelectorAll('.timer-mode-btn').forEach(b => b.classList.remove('active'));
-  const btn = document.querySelector(`.timer-mode-btn[data-duration="${minutes}"]`);
-  if (btn) btn.classList.add('active');
 }
 
 function loadTimerState() {
@@ -1474,6 +1204,7 @@ function saveTimerState() {
   else localStorage.removeItem(TIMER_KEY);
 }
 function startTimer() {
+  unlockAlarm();
   const remaining = timerPausedRemaining ?? TIMER_DURATION_MS;
   timerEndAt = Date.now() + remaining;
   timerPausedRemaining = null;
@@ -1529,7 +1260,10 @@ const DEFEAT_REASON_KEY = 'among-us:defeat-reason:v1';
 const VICTORY_KEY = 'among-us:victory:v1';
 const VICTORY_REASON_KEY = 'among-us:victory-reason:v1';
 
+// La partie est finie : le minuteur s'arrete (sinon, a zero, il afficherait
+// une defaite "temps ecoule" par-dessus le resultat).
 function showDefeat(reason = 'time') {
+  pauseTimer();
   localStorage.setItem(TIMER_EXPIRED_KEY, '1');
   localStorage.setItem(DEFEAT_REASON_KEY, reason);
   const defeat = document.querySelector('#quest-sheet-content .quest-defeat');
@@ -1544,6 +1278,7 @@ function showDefeat(reason = 'time') {
 }
 
 function showVictory(reason = 'missions') {
+  pauseTimer();
   localStorage.setItem(VICTORY_KEY, '1');
   localStorage.setItem(VICTORY_REASON_KEY, reason);
   const content = document.getElementById('quest-sheet-content');
@@ -1570,30 +1305,17 @@ function renderTimer(remainingMs) {
                  : remainingMs <= 5 * 60000  ? 'warning'
                  : timerEndAt                ? 'running' : '';
 
-  const display = document.getElementById('timer-display');
-  if (display) {
-    display.textContent = text;
-    display.className = 'timer-display';
-    if (stateCls) display.classList.add(stateCls);
-  }
-
   // Mini-timer dans la fiche quests (peut etre present plusieurs fois si clone du suivi imprimable)
   document.querySelectorAll('.quest-timer-display').forEach(el => {
     el.textContent = text;
     el.classList.remove('finished', 'critical', 'warning', 'running');
     if (stateCls) el.classList.add(stateCls);
   });
-  // Bouton play/pause du mini-timer
+  // Bouton lecture / pause du minuteur (icone dessinee en CSS selon .is-running)
   document.querySelectorAll('.quest-timer-btn').forEach(btn => {
-    btn.textContent = timerEndAt ? '⏸' : '▶';
+    btn.classList.toggle('is-running', !!timerEndAt);
+    btn.setAttribute('aria-label', timerEndAt ? 'Mettre le minuteur en pause' : 'Lancer le minuteur');
   });
-
-  const startBtn = document.getElementById('timer-start');
-  const pauseBtn = document.getElementById('timer-pause');
-  if (startBtn && pauseBtn) {
-    if (timerEndAt) { startBtn.style.display = 'none'; pauseBtn.style.display = ''; }
-    else            { startBtn.style.display = '';     pauseBtn.style.display = 'none'; }
-  }
 }
 
 // Toggle start/pause depuis le mini-timer de la fiche quests.
@@ -1607,6 +1329,8 @@ function toggleQuestTimer() {
 // (boutons 8/12/16 de l'accueil) ne lance plus automatiquement la partie.
 function playGame() {
   const modal = document.getElementById('play-mode-modal');
+  const angel = document.getElementById('angel-option');
+  if (angel) { try { angel.checked = localStorage.getItem(ANGEL_KEY) === '1'; } catch {} }
   if (modal) modal.style.display = 'flex';
 }
 function closePlayModal() {
@@ -1624,8 +1348,20 @@ document.addEventListener('keydown', e => {
 
 // Applique le mode choisi puis lance la partie : sidebar et badge caches,
 // navigation vers la fiche quests, demarrage du timer.
+// Une partie deja commencee (minuteur lance ou en pause) reprend si on relance
+// le meme mode. Dans un autre mode, on repart de zero : sinon le minuteur
+// garderait la duree de l'ancien mode (setTimerMode refuse de changer en cours).
 function startGame(mode) {
+  if (!MODE_NUMBERS.includes(mode)) return;
+  const started = timerEndAt || timerPausedRemaining != null;
+  const timerMode = MODE_NUMBERS.find(n => MODES[n].durationMin * 60000 === TIMER_DURATION_MS);
+  const fresh = started && timerMode !== mode;
+  if (fresh) resetTimer();
+  // Option Ange gardien (16 joueurs seulement), avant de construire l'ecran de partie
+  const angel = mode === ANGEL_MODE && !!document.getElementById('angel-option')?.checked;
+  try { angel ? localStorage.setItem(ANGEL_KEY, '1') : localStorage.removeItem(ANGEL_KEY); } catch {}
   if (!applyModeNoNav(mode)) return;
+  if (fresh) newGame();
   closePlayModal();
   document.body.classList.add('in-game');
   setQuestsTitle('Partie en cours');
@@ -1650,28 +1386,41 @@ function setQuestsTitle(text) {
 // Memes effets que newGame mais avec confirmation parce que destructif
 // alors que la partie peut etre en cours.
 function resetCurrentGame() {
-  if (!confirm('Réinitialiser toute la partie en cours ?\n(cases cochées, sabotage, BUZZ, balle du SHERIFF, timer)')) return;
+  if (!confirm('Recommencer la partie ?\nTout repart à zéro.')) return;
   newGame();
 }
-function playAlarm() {
-  // Suite de bips simples via Web Audio API (pas de fichier audio nécessaire)
+// Alarme de fin du minuteur (Web Audio, sans fichier) : deux tons alternes
+// pendant 3 secondes, plus fort que les 3 petits bips d'avant (demande de
+// Fabrice). Le son est « deverrouille » au lancement du minuteur, qui est un
+// clic : sans ca, une tablette peut refuser de jouer un son 40 minutes plus tard.
+let alarmCtx = null;
+function unlockAlarm() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    const ctx = new Ctx();
-    [0, 0.4, 0.8].forEach(delay => {
+    alarmCtx = alarmCtx || new Ctx();
+    if (alarmCtx.state === 'suspended') alarmCtx.resume();
+  } catch {}
+}
+function playAlarm() {
+  try {
+    unlockAlarm();
+    const ctx = alarmCtx;
+    if (!ctx) return;
+    for (let i = 0; i < 8; i++) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain).connect(ctx.destination);
-      osc.frequency.value = 880;
-      osc.type = 'sine';
-      const t = ctx.currentTime + delay;
+      osc.type = 'triangle';
+      osc.frequency.value = i % 2 ? 660 : 880;
+      const t = ctx.currentTime + i * 0.38;
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.35, t + 0.02);
-      gain.gain.linearRampToValueAtTime(0, t + 0.25);
+      gain.gain.linearRampToValueAtTime(0.6, t + 0.02);
+      gain.gain.setValueAtTime(0.6, t + 0.26);
+      gain.gain.linearRampToValueAtTime(0, t + 0.34);
       osc.start(t);
-      osc.stop(t + 0.3);
-    });
+      osc.stop(t + 0.36);
+    }
   } catch {}
 }
 
@@ -1700,32 +1449,13 @@ document.addEventListener('visibilitychange', () => {
 // ═══════════════════════════════════════════════════
 // OVERLAY PLEIN ÉCRAN (cartes)
 // ═══════════════════════════════════════════════════
-function showFullscreen(content) {
-  const overlay = document.getElementById('fullscreen-overlay');
-  if (!overlay) return;
-  overlay.querySelector('.fullscreen-content').innerHTML = content;
-  overlay.style.display = 'flex';
-}
-function closeFullscreen() {
-  const overlay = document.getElementById('fullscreen-overlay');
-  if (overlay) overlay.style.display = 'none';
-}
-// Click-outside et ESC pour fermer
-document.addEventListener('click', e => {
-  const overlay = document.getElementById('fullscreen-overlay');
-  if (overlay && e.target === overlay) closeFullscreen();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeFullscreen();
-});
 // Click sur n'importe quelle carte interactive -> flip 3D pour reveler l'explication
-// du role au dos. Les cartes en mode impression / dans l'overlay sont ignorees.
+// du role au dos. Les cartes des pages d'impression sont ignorees.
 function initCardClicks() {
   document.body.addEventListener('click', e => {
     const card = e.target.closest('.card');
     if (!card) return;
     if (card.closest('.print-page')) return;
-    if (card.closest('.fullscreen-content')) return;
     if (card.classList.contains('card-back')) return;
     card.classList.toggle('flipped');
   });
@@ -1763,323 +1493,190 @@ function initTrackers() {
 
 
 // ═══════════════════════════════════════════════════
-// LIVRET — version papier (A5)
+// LIVRET DU MAITRE DU JEU (pages A4)
 // ═══════════════════════════════════════════════════
+// Allege le 2026-11-03 avec Fabrice : ce qui est deja imprime a part (cartes,
+// defis, fiche Quests) n'y est plus recopie. A la place, des pages utiles au
+// maitre du jeu : preparer, pendant la partie, plan des missions, qui a quoi,
+// et l'aide-memoire au dos.
 function buildLivret() {
   const container = document.getElementById('livret-dynamic');
   if (!container) return;
+  const mode = getCurrentMode();
+  const cfg = getModeConfig(mode);
 
-  const cfg = getModeConfig(getCurrentMode());
+  // La couverture annonce le mode imprime : le livret ne contient que lui.
+  const coverMeta = document.querySelector('#livret-book .livret-cover .lc-meta');
+  if (coverMeta) coverMeta.textContent = `${mode} joueurs`;
 
-  // Helper : crée une page livret
-  const page = (tag, title, contentHTML, pageNum, extraCls = '') => `
-    <div class="livret-page ${extraCls}" id="livret-p${pageNum}">
+  const page = (tag, title, contentHTML, num) => `
+    <div class="livret-page" id="livret-p${num}">
       <div class="livret-section-tag">${tag}</div>
       <h2 class="livret-h">${title}</h2>
       <div class="livret-content">${contentHTML}</div>
-      <div class="livret-page-num">— ${String(pageNum).padStart(2,'0')} —</div>
-    </div>
-  `;
-
-  // Pagination dynamique : tracker pageNum + collecter les entrées du sommaire
+      <div class="livret-page-num">${pad2(num)}</div>
+    </div>`;
   let html = '';
-  let pageNum = 3; // 1=cover, 2=TOC, donc on commence à 3
-  const tocEntries = [];
-  const addToc = (title, fromPage, toPage) => {
-    tocEntries.push({ title, fromPage, toPage: toPage || fromPage });
+  let pageNum = 3;                       // 1 = couverture, 2 = sommaire
+  const toc = [];
+  const add = (tag, title, contentHTML, tocTitle = title) => {
+    toc.push({ title: tocTitle, page: pageNum });
+    html += page(tag, title, contentHTML, pageNum++);
   };
 
-  // ── Page 3 : Modes de jeu ──
-  const modesStart = pageNum;
-  html += page('Configuration', 'Modes de jeu', `
-    <p style="text-align:left; margin-bottom:4mm">
-      Choisir entre <strong>8</strong>, <strong>12</strong> ou <strong>16</strong> joueurs. Adapter le nombre de défis au nombre de joueurs.
-    </p>
-    <div class="modes-grid">
-      <div class="mode-card blue">
-        <div class="mode-header">
-          <span class="mode-count">8</span>
-          <span class="mode-label">joueurs</span>
-        </div>
-        <div class="mode-meta">20 min</div>
-        <ul class="mode-configs">
-          <li><strong>Config A</strong>1 Impostor + 7 Crewmates</li>
-          <li><strong>Config B</strong>2 Impostors + 6 Crewmates</li>
-        </ul>
-      </div>
-      <div class="mode-card orange">
-        <div class="mode-header">
-          <span class="mode-count">12</span>
-          <span class="mode-label">joueurs</span>
-        </div>
-        <div class="mode-meta">30 min</div>
-        <ul class="mode-configs">
-          <li><strong>Config A</strong>2 Impostors + 10 Crewmates</li>
-          <li><strong>Config B</strong>3 Impostors + 9 Crewmates</li>
-          <li><strong>Config C</strong>2 Imp + 9 Crew + 1 Sheriff</li>
-        </ul>
-      </div>
-      <div class="mode-card highlighted">
-        <div class="mode-header">
-          <span class="mode-count">16</span>
-          <span class="mode-label">joueurs</span>
-        </div>
-        <div class="mode-meta">40 min</div>
-        <ul class="mode-configs">
-          <li><strong>Config A</strong>3 Imp + 12 Crew + 1 Sheriff</li>
-          <li><strong>Config B</strong>4 Imp + 11 Crew + 1 Sheriff</li>
-          <li><strong>Config C</strong>3 Imp + 11 Crew + 1 Sheriff + 1 Ingenieur</li>
-        </ul>
+  // 1) Preparer la partie : composition du mode imprime + liste a cocher
+  const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+  const compo = [plural(cfg.crew, 'Crewmate'), plural(cfg.imp, 'Impostor')];
+  if (cfg.sheriff)  compo.push('1 Sheriff');
+  if (cfg.engineer) compo.push('1 Ingénieur');
+  const steps = [
+    'Imprimer les cartes, les défis et les pancartes (onglet Impressions), puis les plastifier.',
+    'Accrocher chaque défi dans sa salle : voir le Plan des missions.',
+    'Poser une pancarte LIBRE sur la porte de chaque pièce.',
+    `Préparer la tablette : Jouer, ${mode} joueurs${mode === ANGEL_MODE ? ', Ange gardien si on joue avec' : ''}. La poser dans la salle de Meeting.`,
+    'Réunir les joueurs et rappeler les règles.',
+    'Distribuer les cartes face cachée : chacun lit son rôle en secret.',
+    'Tout le monde ferme les yeux ; les Impostors les ouvrent et se reconnaissent.',
+    'Lancer le minuteur : la partie commence.',
+  ];
+  add('Avant la partie', 'Préparer la partie', `
+    <div class="prep-mode">
+      <div class="prep-count">${mode}<small>joueurs</small></div>
+      <div class="prep-facts">
+        <div><strong>${cfg.durationMin} min</strong> · ${cfg.missions} missions</div>
+        <div>${compo.join(' · ')}</div>
+        ${mode === ANGEL_MODE ? '<div class="prep-option">Option : Ange gardien, carte Blanc à la place de la carte Gris</div>' : ''}
       </div>
     </div>
-    <div class="mode-note">
-      <span>À 8 joueurs : pas de Sheriff ni d'Ingenieur</span>
-      <span>À 12 joueurs : Sheriff optionnel</span>
-      <span>L'Ingenieur n'existe que dans la version 16 joueurs</span>
-    </div>
-  `, pageNum++);
-  addToc('Modes de jeu', modesStart);
+    <ul class="checklist">${steps.map(s => `<li>${s}</li>`).join('')}</ul>`);
 
-  // ── Pages : Règles du jeu (split en 3 pages) ──
-  const rulesStart = pageNum;
-  html += page('Chapitre 1', 'Rôles &amp; Mise en place', '<div class="rules-container" id="livret-rules-page-1"></div>', pageNum++);
-  addToc('Règles · Rôles &amp; Mise en place', rulesStart);
-  html += page('Chapitre 1 · suite', 'Défis &amp; Déroulement',  '<div class="rules-container" id="livret-rules-page-2"></div>', pageNum++);
-  addToc('Règles · Défis &amp; Déroulement', rulesStart + 1);
-  html += page('Chapitre 1 · fin',   'Morts &amp; Fin de partie', '<div class="rules-container" id="livret-rules-page-3"></div>', pageNum++);
-  addToc('Règles · Morts &amp; Fin de partie', rulesStart + 2);
+  // 2) Regles (clonees de l'onglet Regles)
+  add('Règles', 'Rôles &amp; mise en place', '<div class="rules-container" id="livret-rules-page-1"></div>', 'Règles : rôles et mise en place');
+  add('Règles · suite', 'Défis &amp; déroulement', '<div class="rules-container" id="livret-rules-page-2"></div>', 'Règles : défis et déroulement');
+  add('Règles · fin', 'Morts &amp; fin de partie', '<div class="rules-container" id="livret-rules-page-3"></div>', 'Règles : morts et fin de partie');
+  add('Règles', 'Règles spéciales', '<div class="sabotage-container" id="livret-sabotage-merged"></div>');
 
-  // ── Page : Règles spéciales (Fantôme + Ingenieur si applicable) ──
-  const sabStart = pageNum;
-  html += page('Chapitre 2', 'Règles spéciales', '<div class="sabotage-container" id="livret-sabotage-merged"></div>', pageNum++);
-  addToc('Règles spéciales', sabStart);
+  // 3) Pendant la partie : le role du maitre du jeu
+  const during = [
+    ['Missions', 'Les joueurs cochent eux-mêmes leurs missions sur la tablette. Les Impostors font semblant, sans cocher.'],
+    ['Report', 'Un joueur découvre un mort et crie REPORT : tout le monde rejoint la salle de Meeting.'],
+    ['Meeting et vote', "Le maître du jeu anime le débat puis le vote. Majorité simple ; en cas d'égalité ou si les SKIP l'emportent, personne n'est éliminé."],
+    ['Éliminations', 'Toucher le joueur éliminé sur la tablette (Équipage). Si cela termine la partie, la tablette demande confirmation.'],
+    ['Buzz', '3 par partie, un par joueur. Cocher un rond Buzz à chaque fois.'],
+    cfg.sheriff ? ['Sheriff', 'Quand il tire, cocher la balle du Sheriff.'] : null,
+    ['Sabotage', "Une fois par partie, jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
+    mode === ANGEL_MODE ? ['Ange gardien', "Noter le joueur béni. Au vote suivant, s'il est le plus voté : annoncer « Protégé par l'Ange » et cocher la bénédiction."] : null,
+    ['Fin de partie', 'La tablette annonce la victoire : missions terminées, Impostors éliminés, parité ou temps écoulé.'],
+  ].filter(Boolean);
+  add('Pendant la partie', 'Le rôle du maître du jeu',
+    `<dl class="during">${during.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`, 'Pendant la partie');
 
-  // ── Pages : Défis étage (rouges) — pagination dynamique selon le mode ──
-  const reds = DEFIS.filter(d => d.color === 'red'  && d.num <= cfg.missions);
-  const RED_PER_PAGE = 5;
-  const redPagesCount = Math.max(1, Math.ceil(reds.length / RED_PER_PAGE));
-  const redStart = pageNum;
-  for (let p = 0; p < redPagesCount; p++) {
-    const tag = p === 0 ? 'Chapitre 3' : 'Chapitre 3 · suite';
-    const title = redPagesCount === 1 ? 'Défis · Étage' : `Défis · Étage · ${p+1}/${redPagesCount}`;
-    html += page(tag, title, `<div class="defis-grid" id="livret-defis-red-${p+1}"></div>`, pageNum++);
-  }
-  addToc('Défis étage', redStart, pageNum - 1);
+  // 4) Plan des missions : par etage puis par salle, numero + defi en bref
+  const inMode = MISSIONS_DATA.filter(m => m.id <= cfg.missions);
+  const floorBlock = (floor, label) => {
+    const rooms = [...new Set(inMode.filter(m => MISSION_FLOOR_BY_ID[m.id] === floor).map(m => m.room))];
+    return `<div class="plan-floor ${floor}">
+      <div class="plan-floor-title">${label}</div>
+      ${rooms.map(room => `<div class="plan-room">
+        <div class="plan-room-name">${room}</div>
+        ${inMode.filter(m => m.room === room).map(m => `<div class="plan-line"><span class="mission-num ${floor}">${pad2(m.id)}</span><span>${DEFIS[m.id - 1].short}</span></div>`).join('')}
+      </div>`).join('')}
+    </div>`;
+  };
+  add('Installation', 'Plan des missions', `<div class="plan">${floorBlock('etage', 'Étage')}${floorBlock('rdc', 'Rez-de-chaussée')}</div>`);
 
-  // ── Pages : Défis RDC (bleus) — pagination dynamique ──
-  const blues = DEFIS.filter(d => d.color === 'blue' && d.num <= cfg.missions);
-  const BLUE_PER_PAGE = 4;
-  const bluePagesCount = Math.max(1, Math.ceil(blues.length / BLUE_PER_PAGE));
-  const blueStart = pageNum;
-  for (let p = 0; p < bluePagesCount; p++) {
-    const tag = (p === bluePagesCount - 1 && bluePagesCount > 1) ? 'Chapitre 3 · fin' : 'Chapitre 3 · suite';
-    const title = bluePagesCount === 1 ? 'Défis · RDC' : `Défis · RDC · ${p+1}/${bluePagesCount}`;
-    html += page(tag, title, `<div class="defis-grid" id="livret-defis-blue-${p+1}"></div>`, pageNum++);
-  }
-  addToc('Défis RDC', blueStart, pageNum - 1);
-
-  // ── Page : Localisations des tâches ──
-  const locStart = pageNum;
-  html += page('Chapitre 4', 'Localisations des tâches', '<div class="taches-grid" id="livret-taches-merged"></div>', pageNum++);
-  addToc('Localisations des tâches', locStart);
-
-  // ── Pages : Fiche Quests (1 ou 2 pages selon nb missions) ──
-  const questsPagesCount = cfg.missions > 9 ? 2 : 1;
-  const questsStart = pageNum;
-  for (let p = 0; p < questsPagesCount; p++) {
-    const tag = p === 0 ? 'Chapitre 5' : 'Chapitre 5 · suite';
-    const title = questsPagesCount === 1 ? 'Fiche Quests' : `Fiche Quests · ${p+1}/${questsPagesCount}`;
-    html += page(tag, title, `<div class="quest-sheet" id="livret-quests-${p+1}"></div>`, pageNum++);
-  }
-  addToc('Fiche Quests', questsStart, pageNum - 1);
-
-  // ── Pages : Cartes de rôles (4 par page, pagination dynamique selon nb cartes) ──
-  const allCardsHTML = document.getElementById('all-grid')?.innerHTML || '';
-  const totalCards = cfg.crew + cfg.imp + (cfg.sheriff ? 1 : 0) + (cfg.engineer ? 1 : 0);
-  const CARDS_PER_PAGE = 4;
-  const cardPagesCount = Math.max(1, Math.ceil(totalCards / CARDS_PER_PAGE));
-  const cardsStart = pageNum;
-  for (let p = 0; p < cardPagesCount; p++) {
-    const tag = p === 0 ? 'Chapitre 6' : (p === cardPagesCount - 1 ? 'Chapitre 6 · fin' : 'Chapitre 6 · suite');
-    const title = cardPagesCount === 1 ? 'Cartes de rôles' : `Cartes de rôles · ${p+1}/${cardPagesCount}`;
-    html += page(tag, title, `<div class="livret-cards-grid livret-cards-grid-${p+1}"></div>`, pageNum++);
-  }
-  addToc('Cartes de rôles', cardsStart, pageNum - 1);
+  // 5) Qui a quoi : couleur, role et missions de chaque carte, par couleur
+  const cards = getCardSet(mode).slice().sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
+  const rows = cards.map(c => `<tr>
+      <td><span class="who-color"><i style="background:${c.color.hex}"></i>${c.color.name}</span></td>
+      <td><span class="role-pill ${c.type}">${ROLE_LABEL[c.type]}</span>${c.type === 'angel' ? '<small>option, à la place de Gris</small>' : ''}</td>
+      <td class="who-missions">${c.missions.map(m => `<span class="mission-num ${MISSION_FLOOR_BY_ID[m]}">${pad2(m)}</span>`).join('')}</td>
+    </tr>`).join('');
+  add('Cartes', 'Qui a quoi', `<table class="who"><thead><tr><th>Couleur</th><th>Rôle</th><th>Missions</th></tr></thead><tbody>${rows}</tbody></table>`);
 
   container.innerHTML = html;
 
-  // ── Génère le sommaire dynamique ──
+  // Sommaire
   const tocList = document.getElementById('livret-toc-list');
   if (tocList) {
-    tocList.innerHTML = tocEntries.map(e => {
-      const pageStr = e.fromPage === e.toPage ? `p. ${e.fromPage}` : `p. ${e.fromPage}–${e.toPage}`;
-      return `<li><a href="#livret-p${e.fromPage}"><span class="toc-title">${e.title}</span><span class="toc-page">${pageStr}</span></a></li>`;
-    }).join('');
+    tocList.innerHTML = toc.map(e =>
+      `<li><a href="#livret-p${e.page}"><span class="toc-title">${e.title}</span><span class="toc-page">p. ${e.page}</span></a></li>`).join('');
   }
 
-  // ── Post-traitement : redistribution des contenus ──
-
-  // 1) RÈGLES : on récupère les 8 sections du #tab-rules et on les répartit
-  //    Page 1 : sections 0-1 (Présentation rôles + Mise en place)
-  //    Page 2 : sections 2-3 (Défis + Déroulement)
-  //    Page 3 : sections 5-6-7 (Morts + Fin + Aide-mémoire MJ)
-  //              La section 4 (Sabotages) est exclue : déjà détaillée dans Règles spéciales.
+  // Regles : sections de l'onglet Regles. Sections : 0 roles, 1 mise en place,
+  // 2 defis, 3 deroulement, 4 sabotages (deja dans Regles speciales), 5 morts,
+  // 6 fin de partie, 7 aide-memoire (au dos du livret). L'Ange gardien (.only-16)
+  // n'a pas de page a lui (choix de Fabrice) : a 16 joueurs, il est presente avec
+  // les autres roles, avec sa regle complete.
   const tabRules = document.querySelector('#tab-rules');
-  if (tabRules) {
-    const allSections = Array.from(tabRules.querySelectorAll('.rules-section'));
-    const distribute = (targetId, indices) => {
-      const target = container.querySelector('#' + targetId);
-      if (!target) return;
-      indices.forEach(i => {
-        if (allSections[i]) target.appendChild(allSections[i].cloneNode(true));
-      });
-    };
-    distribute('livret-rules-page-1', [0, 1]);
-    distribute('livret-rules-page-2', [2, 3]);
-    distribute('livret-rules-page-3', [5, 6, 7]);
-  }
-
-  // 2) QUESTS : pagination dynamique (1 ou 2 pages selon le mode)
-  const questsSrc = document.querySelector('#tab-quests .quest-sheet');
-  if (questsSrc) {
-    const blocks = Array.from(questsSrc.querySelectorAll(':scope > .quest-floor-block'));
-    blocks.forEach((b, i) => {
-      const target = container.querySelector(`#livret-quests-${i + 1}`);
-      if (target) target.appendChild(b.cloneNode(true));
+  const allSections = tabRules ? Array.from(tabRules.querySelectorAll('.rules-section')) : [];
+  const distribute = (targetId, indices) => {
+    const target = container.querySelector('#' + targetId);
+    if (!target) return;
+    indices.forEach(i => {
+      if (!allSections[i]) return;
+      const clone = allSections[i].cloneNode(true);
+      if (mode !== ANGEL_MODE) clone.querySelectorAll('.only-16').forEach(e => e.remove());
+      target.appendChild(clone);
     });
+  };
+  distribute('livret-rules-page-1', [0, 1]);
+  const angelRole = container.querySelector('#livret-rules-page-1 .rules-role-card.angel .rules-role-text');
+  if (angelRole) {
+    angelRole.innerHTML = `Option à 16 joueurs : la carte Blanc remplace la carte Gris, avec les mêmes missions. L'<span class="kw-purple">ANGE</span> est un Crewmate comme les autres. À sa mort, il désigne discrètement au maître du jeu un joueur à protéger : au <strong>prochain vote</strong>, si ce joueur est le plus voté, il n'est pas éliminé, et le maître du jeu annonce « Protégé par l'Ange ». <em>Une seule fois</em> par partie.`;
   }
+  distribute('livret-rules-page-2', [2, 3]);
+  distribute('livret-rules-page-3', [5, 6]);
+  const memo = document.getElementById('livret-memo');
+  const memoSrc = allSections[7] && allSections[7].querySelector('.rules-list');
+  if (memo && memoSrc) memo.replaceChildren(memoSrc.cloneNode(true));
 
-  // 3) LOCALISATIONS : étage + RDC fusionnés sur une seule page (2 colonnes via .taches-grid)
-  const tachesSrc = document.getElementById('taches-zones');
-  const tachesMerged = container.querySelector('#livret-taches-merged');
-  if (tachesSrc && tachesMerged) {
-    Array.from(tachesSrc.children).forEach(b => tachesMerged.appendChild(b.cloneNode(true)));
-  }
-
-  // 3.5) SABOTAGE : Fantôme + (Ingenieur uniquement si cfg.engineer)
+  // Regles speciales : Fantome + Ingenieur (l'Ange est avec les roles, page 1)
   const sabSrc = document.querySelector('#tab-sabotage .sabotage-container');
   const sabMerged = container.querySelector('#livret-sabotage-merged');
   if (sabSrc && sabMerged) {
-    const cards = Array.from(sabSrc.querySelectorAll(':scope > .sabotage-card'));
-    cards.forEach(c => {
-      // En 8j/12j : on retire la carte Ingénieur (tag cyan) car le rôle n'existe pas
+    Array.from(sabSrc.querySelectorAll(':scope > .sabotage-card')).forEach(c => {
       if (!cfg.engineer && c.querySelector('.tag.cyan')) return;
+      if (c.classList.contains('only-16')) return;
       sabMerged.appendChild(c.cloneNode(true));
     });
   }
-
-  // 3.6) DÉFIS ÉTAGE : pagination dynamique
-  const defisRedSrc = document.getElementById('defis-red');
-  if (defisRedSrc) {
-    const cards = Array.from(defisRedSrc.querySelectorAll(':scope > .defi-card'));
-    for (let p = 0; p < redPagesCount; p++) {
-      const target = container.querySelector(`#livret-defis-red-${p + 1}`);
-      if (!target) continue;
-      cards.slice(p * RED_PER_PAGE, (p + 1) * RED_PER_PAGE).forEach(c =>
-        target.appendChild(c.cloneNode(true))
-      );
-    }
-  }
-
-  // 3.7) DÉFIS RDC : pagination dynamique
-  const defisBlueSrc = document.getElementById('defis-blue');
-  if (defisBlueSrc) {
-    const cards = Array.from(defisBlueSrc.querySelectorAll(':scope > .defi-card'));
-    for (let p = 0; p < bluePagesCount; p++) {
-      const target = container.querySelector(`#livret-defis-blue-${p + 1}`);
-      if (!target) continue;
-      cards.slice(p * BLUE_PER_PAGE, (p + 1) * BLUE_PER_PAGE).forEach(c =>
-        target.appendChild(c.cloneNode(true))
-      );
-    }
-  }
-
-  // 4) CARTES : duplication avec pagination dynamique (4 cartes par page)
-  if (allCardsHTML) {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = allCardsHTML;
-    const cards = Array.from(tmp.querySelectorAll('.card'));
-    const cardGrids = [];
-    for (let p = 0; p < cardPagesCount; p++) {
-      cardGrids.push(container.querySelector(`.livret-cards-grid-${p + 1}`));
-    }
-    for (let i = 0; i < cards.length; i++) {
-      const gridIdx = Math.floor(i / CARDS_PER_PAGE);
-      if (cardGrids[gridIdx]) cardGrids[gridIdx].appendChild(cards[i].cloneNode(true));
-    }
-  }
 }
 
-function printLivret() {
-  // Feuille de style print dediee : on cible directement #livret-book pour
-  // que le livret soit imprimable depuis n'importe ou il vit dans le DOM
-  // (sous-onglet de tab-impressions apres reorganisation).
-  let styleEl = document.getElementById('__livret-print-style');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = '__livret-print-style';
-    styleEl.media = 'print';
-    styleEl.textContent = `
-      @page { size: 210mm 297mm; margin: 0 !important; }
-      html, body { width: 210mm !important; margin: 0 !important; padding: 0 !important; background: #0a0e1a !important; }
-      body * { visibility: hidden !important; }
-      body.printing-livret #livret-book,
-      body.printing-livret #livret-book * { visibility: visible !important; }
-      body.printing-livret #livret-book {
-        position: absolute !important;
-        left: 0 !important; top: 0 !important;
-        width: 210mm !important;
-        display: block !important;
-        gap: 0 !important; margin: 0 !important; padding: 0 !important; max-width: none !important;
-      }
-      body.printing-livret .livret-page {
-        width: 210mm !important;
-        height: 297mm !important;
-        min-height: 297mm !important;
-        max-height: 297mm !important;
-        margin: 0 !important;
-        padding: 22mm 20mm 24mm !important;
-        box-sizing: border-box !important;
-        page-break-after: always !important;
-        break-after: page !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        overflow: hidden !important;
-        border: none !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        display: block !important;
-      }
-      body.printing-livret .livret-page.livret-cover {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-      }
-      body.printing-livret .livret-page.livret-back-cover {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        gap: 14mm !important;
-      }
-      body.printing-livret .livret-page:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-      body.printing-livret .livret-toolbar { display: none !important; }
-    `;
-    document.head.appendChild(styleEl);
-  }
+// Fiche Quests imprimable (a part du livret) : la fiche des joueurs, en secours
+// si la partie se joue sans tablette. Pas de salle (les joueurs la decouvrent).
+function buildQuestsPrintPage() {
+  const container = document.getElementById('quests-print-container');
+  if (!container) return;
+  const mode = getCurrentMode();
+  const cfg = getModeConfig(mode);
+  const rows = MISSIONS_DATA.filter(m => m.id <= cfg.missions).map(m => {
+    const floor = MISSION_FLOOR_BY_ID[m.id];
+    return `<div class="qp-row"><span class="mission-num ${floor}">${pad2(m.id)}</span><span class="qp-floor">${floor === 'etage' ? 'Étage' : 'RDC'}</span><span class="qp-boxes"><i></i><i></i><i></i></span></div>`;
+  }).join('');
+  const tools = [
+    ['Buzz', 3],
+    cfg.sheriff ? ['Balle du Sheriff', 1] : null,
+    mode === ANGEL_MODE ? ["Bénédiction de l'Ange (option)", 1] : null,
+    ['Sabotage', 1],
+  ].filter(Boolean);
+  container.innerHTML = `
+    <div class="print-page quests-page">
+      <div class="print-page-label">FICHE QUESTS · ${mode} JOUEURS</div>
+      <div class="qp">
+        <h2 class="qp-title">Missions de l'équipage</h2>
+        <p class="qp-intro">Cochez une case quand vous terminez une de vos missions. Les Impostors ne cochent pas.
+          Victoire des Crewmates à <strong>${getCrewMissionTarget(cfg)} cases</strong>.</p>
+        <div class="qp-rows">${rows}</div>
+        <div class="qp-tools">${tools.map(([t, n]) => `<div class="qp-tool"><span>${t}</span><span class="qp-circles">${'<i></i>'.repeat(n)}</span></div>`).join('')}</div>
+      </div>
+    </div>`;
+}
 
-  document.body.classList.add('printing-livret');
-
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => {
-      document.body.classList.remove('printing-livret');
-    }, 300);
-  }, 200);
+// Impression de l'apercu : tout ce qui s'affiche s'imprime (format A4 sans
+// marge, defini dans print-c.css). Un seul chemin pour tous les sous-onglets.
+function printPages() {
+  window.print();
 }
 
 // applyGameMode() appelle populateGrids/buildQuestSheet/buildDefis/buildLivret/
@@ -2095,33 +1692,298 @@ function injectRulesSpeciales() {
 }
 
 // Le Livret est integre comme sous-onglet de tab-impressions : on deplace
-// son contenu (livret-toolbar + livret-book) depuis #tab-livret au boot.
+// le livret (#livret-book) depuis #tab-livret au boot.
 function moveLivretToImpressions() {
   const target = document.getElementById('tab-livret-print');
   const livretSection = document.getElementById('tab-livret');
   if (!target || !livretSection || target.hasChildNodes()) return;
-  const toolbar = livretSection.querySelector('.livret-toolbar');
-  const book    = livretSection.querySelector('#livret-book');
-  if (toolbar) target.appendChild(toolbar);
-  if (book)    target.appendChild(book);
+  const book = livretSection.querySelector('#livret-book');
+  if (book) target.appendChild(book);
   // La section #tab-livret residuelle (vide + section-title) est cachee
   livretSection.style.display = 'none';
 }
 
+// ═══════════════════════════════════════════════════
+// ACCUEIL ANIME : une petite scene vivante, jamais la meme
+// ═══════════════════════════════════════════════════
+// Demande de Fabrice (2026-11-03) : des personnages qui se deplacent, font des
+// missions, un Impostor qui elimine, un fantome qui s'envole dans l'espace.
+// Un « metteur en scene » tire au hasard ce que fait chacun : aller a une
+// console et faire sa mission, flaner, s'arreter. L'Impostor fait semblant a
+// une console et, de temps en temps seulement, choisit une victime au hasard ;
+// elle s'envole en fantome puis revient plus tard en marchant depuis le bord.
+// Rien ne tourne si l'appareil demande moins d'animations.
+const CONSOLE_SVG = `<svg viewBox="0 0 60 82" aria-hidden="true">
+  <rect x="24" y="64" width="12" height="16" fill="#5d6b82" stroke="${INK}" stroke-width="3"/>
+  <rect x="6" y="6" width="48" height="60" rx="6" fill="#8fa3bf" stroke="${INK}" stroke-width="4"/>
+  <rect x="13" y="13" width="34" height="22" rx="3" fill="#2b3d5c" stroke="${INK}" stroke-width="3"/>
+  <path class="console-trace" d="M17 28 L23 22 L29 28 L35 19 L42 25" fill="none" stroke="#4fe36a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="19" cy="48" r="4" fill="#ff4d5e" stroke="${INK}" stroke-width="2.5"/>
+  <circle cx="30" cy="48" r="4" fill="#ffd84d" stroke="${INK}" stroke-width="2.5"/>
+  <circle cx="41" cy="48" r="4" fill="#4fd15a" stroke="${INK}" stroke-width="2.5"/>
+</svg>`;
+
+const SCENE_CONSOLES = [0.05, 0.47, 0.88];          // positions des consoles (part de la largeur)
+const SCENE_CREW = ['#F1C40F', '#1ABC9C', '#9B59B6', '#2980B9'];
+const SCENE_IMPOSTOR = '#CC1100';
+const SCENE_DRIFT = ['#FF9B3D', '#4FD15A', '#FF6FB5', '#95A5A6', '#F1C40F'];
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+function renderAccueilScene() {
+  const sky = document.getElementById('sky-layer');
+  const scene = document.getElementById('accueil-scene');
+  if (!sky || !scene) return;
+  const stars = [[8, 12], [22, 30], [35, 8], [51, 20], [64, 34], [77, 10], [88, 26], [14, 46], [70, 48], [94, 40]];
+  sky.innerHTML = stars.map(([x, y], i) =>
+    `<span class="twinkle" style="left:${x}%;top:${y}%;animation-delay:${(i * 0.45).toFixed(2)}s"></span>`).join('');
+  scene.innerHTML = `<div class="scene-ground"></div>`
+    + SCENE_CONSOLES.map(x => `<div class="scene-console" style="left:${(x * 100).toFixed(1)}%">${CONSOLE_SVG}</div>`).join('');
+
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const actors = [...SCENE_CREW.map(c => ({ color: c, impostor: false })), { color: SCENE_IMPOSTOR, impostor: true }]
+    .map((a, i) => {
+      const el = document.createElement('div');
+      el.className = 'actor';
+      el.innerHTML = `<div class="actor-body">${crewSVGc(a.color)}</div><span class="task-bar"><i></i></span>`;
+      scene.appendChild(el);
+      return { ...a, el, x: [0.2, 0.32, 0.64, 0.76, 0.42][i], busy: false, dead: false, cancel: null };
+    });
+  actors.forEach(a => place(a, a.x));
+  if (reduced) return;
+
+  actors.filter(a => !a.impostor).forEach(a => crewLife(a, actors));
+  impostorLife(actors.find(a => a.impostor), actors);
+  driftLoop(sky);
+}
+
+// Position en part de la largeur de la scene (hors limites pour entrer depuis un bord)
+function place(a, x, clamp = true) {
+  a.x = clamp ? Math.max(0, Math.min(0.92, x)) : x;
+  a.el.style.left = `${(a.x * 100).toFixed(2)}%`;
+}
+
+// Attente interruptible (une elimination interrompt ce que fait la victime)
+function wait(a, ms) {
+  return new Promise(resolve => {
+    const t = setTimeout(resolve, ms);
+    a.cancel = () => { clearTimeout(t); resolve(); };
+  });
+}
+
+// Marche jusqu'a x (part de la largeur), en se tournant dans le bon sens
+async function walkTo(a, x, speed = rand(0.07, 0.11)) {
+  x = Math.max(0, Math.min(0.92, x));
+  const dist = Math.abs(x - a.x);
+  if (dist < 0.01 || a.dead) return;
+  a.el.querySelector('.actor-body').style.scale = x < a.x ? '-1 1' : '1 1';
+  a.el.classList.add('walking');
+  const from = a.el.style.left;
+  place(a, x);
+  const anim = a.el.animate([{ left: from }, { left: a.el.style.left }], { duration: (dist / speed) * 1000, easing: 'ease-in-out' });
+  a.cancel = () => anim.cancel();
+  try { await anim.finished; } catch { /* interrompu */ }
+  a.el.classList.remove('walking');
+}
+
+// Mission a une console : la barre se remplit (l'Impostor fait semblant : pas de barre)
+async function doTask(a, consoleX) {
+  await walkTo(a, consoleX + 0.045);
+  if (a.dead) return;
+  a.el.querySelector('.actor-body').style.scale = '-1 1';   // face a la console
+  const ms = rand(3000, 6500);
+  if (!a.impostor) {
+    a.el.style.setProperty('--task-ms', `${ms}ms`);
+    a.el.classList.add('tasking');
+  }
+  a.el.classList.add('working');
+  await wait(a, ms);
+  a.el.classList.remove('tasking', 'working');
+}
+
+const consoleTaken = new Set();
+
+// Un endroit ou flaner sans se coller aux autres ni se planter devant une console
+function freeSpot(a, actors) {
+  const others = actors.filter(o => o !== a && !o.dead).map(o => o.x);
+  const blocked = [...others, ...SCENE_CONSOLES.map(c => c + 0.045)];
+  for (let i = 0; i < 12; i++) {
+    const x = rand(0.02, 0.92);
+    if (blocked.every(b => Math.abs(b - x) > 0.09)) return x;
+  }
+  return a.x;
+}
+async function crewLife(a, actors) {
+  await new Promise(r => setTimeout(r, rand(0, 2500)));
+  for (;;) {
+    if (a.dead) { await new Promise(r => setTimeout(r, 500)); continue; }
+    const r = Math.random();
+    const free = SCENE_CONSOLES.filter(c => !consoleTaken.has(c));
+    if (r < 0.5 && free.length) {
+      const c = pick(free);
+      consoleTaken.add(c);
+      await doTask(a, c);
+      consoleTaken.delete(c);
+    } else if (r < 0.85) {
+      await walkTo(a, freeSpot(a, actors));
+      await wait(a, rand(800, 3500));
+    } else {
+      await wait(a, rand(2000, 5000));
+    }
+  }
+}
+
+async function impostorLife(imp, actors) {
+  await new Promise(r => setTimeout(r, rand(4000, 7000)));
+  let nextKill = Date.now() + rand(14000, 24000);
+  for (;;) {
+    if (Date.now() < nextKill) {
+      // En attendant : se promene ou fait semblant a une console
+      const free = SCENE_CONSOLES.filter(c => !consoleTaken.has(c));
+      if (Math.random() < 0.4 && free.length) {
+        const c = pick(free);
+        consoleTaken.add(c);
+        await doTask(imp, c);
+        consoleTaken.delete(c);
+      } else {
+        await walkTo(imp, freeSpot(imp, actors));
+        await wait(imp, rand(1000, 3000));
+      }
+      continue;
+    }
+    const victims = actors.filter(v => !v.impostor && !v.dead);
+    if (!victims.length) { nextKill = Date.now() + 5000; continue; }
+    const v = pick(victims);
+    // Rejoint la victime (elle peut bouger : on recale jusqu'a etre a cote)
+    for (let i = 0; i < 4 && !v.dead && Math.abs(v.x - imp.x) > 0.06; i++) {
+      await walkTo(imp, v.x + (imp.x > v.x ? 0.055 : -0.055), 0.12);
+    }
+    if (!v.dead && Math.abs(v.x - imp.x) <= 0.08) eliminate(v, imp, actors);
+    await wait(imp, 900);
+    await walkTo(imp, imp.x > 0.5 ? rand(0.0, 0.25) : rand(0.7, 0.92), 0.12);
+    nextKill = Date.now() + rand(20000, 40000);
+  }
+}
+
+// L'Impostor touche l'epaule : « pouf », la victime devient fantome et s'envole
+function eliminate(v, imp, actors) {
+  v.dead = true;
+  // Fige la victime la ou elle est (meme en pleine marche), puis interrompt son action
+  const scene = v.el.parentElement;
+  const cur = parseFloat(getComputedStyle(v.el).left);
+  if (v.cancel) v.cancel();
+  place(v, cur / scene.clientWidth, false);
+  v.el.classList.remove('walking', 'tasking', 'working');
+  const puff = document.createElement('span');
+  puff.className = 'scene-puff';
+  puff.style.left = v.el.style.left;
+  scene.appendChild(puff);
+  puff.animate([{ opacity: 0, scale: .2 }, { opacity: 1, scale: 1, offset: .3 }, { opacity: 0, scale: 1.7 }], { duration: 900, easing: 'ease-out' })
+    .finished.then(() => puff.remove());
+
+  const ghost = v.el.cloneNode(true);
+  ghost.className = 'actor scene-ghost';
+  scene.appendChild(ghost);
+  v.el.style.visibility = 'hidden';
+  const spin = Math.random() < .5 ? -1 : 1;
+  ghost.animate([
+    { opacity: .75, transform: 'translate(0, 0) rotate(0deg)' },
+    { opacity: 0, transform: `translate(${spin * rand(40, 120)}px, -62vh) rotate(${spin * 300}deg)` },
+  ], { duration: 7000, easing: 'ease-in' }).finished.then(() => ghost.remove());
+
+  // Ceux qui sont pres sursautent
+  actors.filter(o => o !== v && o !== imp && !o.dead && Math.abs(o.x - v.x) < 0.3)
+    .forEach(o => { o.el.classList.remove('startle'); void o.el.offsetWidth; o.el.classList.add('startle'); });
+
+  // Revient plus tard, en marchant depuis un bord
+  setTimeout(async () => {
+    const fromLeft = Math.random() < .5;
+    place(v, fromLeft ? -0.1 : 1.04, false);
+    v.el.style.visibility = '';
+    v.dead = false;
+    await walkTo(v, rand(0.15, 0.8));
+  }, rand(8000, 14000));
+}
+
+// Equipier ejecte qui traverse le ciel, de temps en temps, d'une autre couleur
+function driftLoop(sky) {
+  const go = () => {
+    const d = document.createElement('div');
+    d.className = 'sky-drifter';
+    d.style.top = `${rand(8, 40).toFixed(1)}%`;
+    d.innerHTML = crewSVGc(pick(SCENE_DRIFT));
+    sky.appendChild(d);
+    const ltr = Math.random() < .6;
+    const turns = rand(1.5, 3) * (ltr ? 360 : -360);
+    d.animate([
+      { transform: `translate(${ltr ? -14 : 114}vw, 0) rotate(0deg)` },
+      { transform: `translate(${ltr ? 114 : -14}vw, ${rand(-6, 8).toFixed(1)}vh) rotate(${turns}deg)` },
+    ], { duration: rand(24000, 34000), easing: 'linear' }).finished.then(() => d.remove());
+    setTimeout(go, rand(30000, 55000));
+  };
+  setTimeout(go, rand(2000, 6000));
+}
+
+// Apercu d'impression (iframe de l'onglet Impressions) : construit les pages
+// du mode demande, n'affiche que le sous-onglet voulu, n'ecrit rien dans le
+// stockage (la partie en cours n'est jamais touchee).
+function bootPrintFrame() {
+  document.body.classList.add('print-frame');
+  applyGameMode();
+  buildPancartesPrintPages();
+  showTab('impressions');
+  const sub = URL_PARAMS.get('apercu');
+  showSubTab(PRINT_SUBTABS[sub] ? sub : 'tab-print');
+  // Les pages font 210 mm : on reduit l'apercu sur petit ecran, pleine taille a l'impression
+  const fit = () => { document.body.style.zoom = Math.min(1, (window.innerWidth - 8) / 830); };
+  const notify = () => { try { parent.fitPrintFrame(); } catch {} };
+  fit();
+  window.addEventListener('resize', () => { fit(); notify(); });
+  window.addEventListener('beforeprint', () => { document.body.style.zoom = 1; });
+  window.addEventListener('afterprint', fit);
+  // Hauteur a jour une fois les polices chargees
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(notify, 60));
+}
+
+// Plein ecran par defaut (demande de Fabrice). Un navigateur ne l'accorde
+// qu'apres un geste : on le demande au premier clic. Une seule fois par
+// chargement : si on en sort (F11, Echap), on n'y revient pas tout seul.
+function enterFullscreenOnFirstClick() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;   // iPhone : pas de plein ecran pour une page
+  document.addEventListener('click', () => {
+    const already = document.fullscreenElement || document.webkitFullscreenElement
+      || (window.innerHeight === screen.height && window.innerWidth === screen.width);   // F11 deja actif
+    if (!already) Promise.resolve(req.call(el)).catch(() => {});
+  }, { once: true, capture: true });
+}
+
 injectRulesSpeciales();
 moveLivretToImpressions();
-renderModeButtons();
-applyGameMode();
-buildPancartesPrintPages();
-initTrackers();
-initQuestSheetListeners();
-loadTimerMode();
-loadTimerState();
-initCardClicks();
+if (IS_PRINT_FRAME) {
+  bootPrintFrame();
+} else {
+  enterFullscreenOnFirstClick();
+  renderModeButtons();
+  renderThemeSwitches();
+  renderAccueilScene();
+  applyGameMode();
+  buildPancartesPrintPages();
+  initTrackers();
+  initQuestSheetListeners();
+  loadTimerMode();
+  loadTimerState();
+  initCardClicks();
+  document.getElementById('print-frame')?.addEventListener('load', fitPrintFrame);
+  window.addEventListener('resize', fitCardsGrid);
+  document.fonts?.ready.then(fitCardsGrid);   // le titre change de hauteur avec sa police
 
-// Au chargement initial : la classe on-accueil est deja pre-appliquee dans
-// le HTML pour eviter un flash entre le rendu initial et le boot JS. On la
-// retire si la section active n'est plus l'accueil (cas edge).
-if (!document.querySelector('#tab-accueil.active')) {
-  document.body.classList.remove('on-accueil');
+  // Au chargement initial : la classe on-accueil est deja pre-appliquee dans
+  // le HTML pour eviter un flash entre le rendu initial et le boot JS. On la
+  // retire si la section active n'est plus l'accueil (cas edge).
+  if (!document.querySelector('#tab-accueil.active')) {
+    document.body.classList.remove('on-accueil');
+  }
 }

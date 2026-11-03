@@ -1,12 +1,13 @@
-const CACHE = 'among-us-v136';
+const CACHE = 'among-us-v153';
 const PRECACHE = [
   './',
   './index.html',
-  './styles.css',
+  './theme-c.css',
+  './print-c.css',
   './app.js',
   './favicon.svg',
   './icon-512.svg',
-  './og-image.svg',
+  './icon-512.png',
   './manifest.json'
 ];
 
