@@ -217,7 +217,7 @@
       <button type="button" class="subtab-btn active" data-target="tab-print"           onclick="showSubTab('tab-print')">Cartes</button>
       <button type="button" class="subtab-btn"        data-target="tab-defis-print"     onclick="showSubTab('tab-defis-print')">Défis</button>
       <button type="button" class="subtab-btn"        data-target="tab-pancartes-print" onclick="showSubTab('tab-pancartes-print')">Pancartes</button>
-      <button type="button" class="subtab-btn"        data-target="tab-quests-print"    onclick="showSubTab('tab-quests-print')">Fiche Quests</button>
+      <button type="button" class="subtab-btn"        data-target="tab-quests-print"    onclick="showSubTab('tab-quests-print')">Fiches Quests</button>
       <button type="button" class="subtab-btn"        data-target="tab-livret-print"    onclick="showSubTab('tab-livret-print')">Livret</button>
     </div>
     <button type="button" class="btn-chunky red print-go" onclick="printCurrent()">Imprimer</button>
@@ -395,9 +395,9 @@
       <div class="rules-section-header red">MORTS &amp; FANTÔMES</div>
       <div class="rules-section-body">
         <ul class="rules-list red">
-          <li>Un joueur éliminé reste à l'endroit de sa mort, <strong>carte face visible</strong>.</li>
-          <li>Il devient <span class="kw-pink">FANTÔME</span> quel que soit son rôle.</li>
-          <li>Le Fantôme peut continuer ses défis mais a l'<strong>INTERDICTION de parler et de voter</strong>.</li>
+          <li>Un joueur éliminé reste à l'endroit de sa mort, <strong>carte face visible</strong>, jusqu'à ce qu'on le trouve.</li>
+          <li>Une fois le meeting et le vote terminés, il devient <span class="kw-pink">FANTÔME</span> quel que soit son rôle.</li>
+          <li>Le Fantôme peut se déplacer et continuer ses défis, mais a l'<strong>INTERDICTION de parler et de voter</strong>.</li>
           <li>Un Fantôme <span class="kw-red">IMPOSTOR</span> peut toujours saboter (cf. <strong>Règles spéciales</strong>).</li>
         </ul>
       </div>
@@ -433,13 +433,13 @@
       <div class="rules-section-body">
         <p class="rules-note">Réponses rapides aux questions des joueurs pendant la partie.</p>
         <ul class="rules-list cyan">
-          <li><strong>Kill :</strong> toucher l'épaule. Le mort reste sur place, carte face visible.</li>
+          <li><strong>Kill :</strong> toucher l'épaule. Le mort reste sur place, carte face visible, jusqu'à ce qu'on le trouve.</li>
           <li><strong>Sheriff :</strong> 1 balle. Tue un Crewmate : meurt à sa place. Tue un Impostor : désarmé.</li>
           <li><strong>Pièce sabotée :</strong> pancarte rouge, 3 min d'interdiction. Seul l'Ingénieur peut entrer (10 s pour réparer).</li>
           <li><strong>Missions :</strong> les Impostors ne cochent pas. Victoire quand les cases des Crewmates sont cochées.</li>
           <li><strong>Vote :</strong> majorité simple. Égalité = SKIP automatique.</li>
           <li><strong>Buzz :</strong> 3 max par partie, 1 par joueur. Déclenche un Meeting sans mort.</li>
-          <li><strong>Fantôme :</strong> interdit de parler et de voter. Continue ses défis. Un Impostor fantôme peut saboter.</li>
+          <li><strong>Fantôme :</strong> après le vote, il peut se déplacer et continuer ses défis, sans parler ni voter. Un Impostor fantôme peut saboter.</li>
           <li class="only-16"><strong>Ange gardien :</strong> à sa mort, il protège un joueur au prochain vote, une seule fois.</li>
         </ul>
       </div>
@@ -464,7 +464,7 @@
       <h1>AMONG US</h1>
       <div class="lc-sub">Livret du maître du jeu</div>
       <div class="lc-rule"></div>
-      <div class="lc-meta">16 joueurs</div>
+      <div class="lc-meta">8 · 12 · 16 joueurs</div>
     </div>
 
     <div class="livret-page livret-toc">
@@ -477,7 +477,7 @@
     <div id="livret-dynamic"></div>
 
     <!-- Au dos : l'aide-mémoire, toujours sous la main (rempli par buildLivret) -->
-    <div class="livret-page livret-back-cover">
+    <div class="livret-page livret-back-cover" id="livret-p12">
       <div class="livret-section-tag">Au dos</div>
       <h2 class="livret-h">Aide-mémoire</h2>
       <div class="livret-content" id="livret-memo"></div>

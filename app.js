@@ -324,10 +324,10 @@ function buildPrintPages() {
 // est derivee, une salle ne peut donc plus etre aux deux etages a la fois.
 const ROOM_FLOOR = {
   "Salle de danse":      "etage",
-  "Couloir Haut":        "etage",
+  "Couloir du Haut":     "etage",
   "Salle des 3 marches": "etage",
   "Salle Hublot":        "etage",
-  "Couloir Bas":         "rdc",
+  "Couloir du Bas":      "rdc",
   "Grande Salle":        "rdc",
   "Cuisine":             "rdc",
   "Info Jeunes":         "rdc",
@@ -339,14 +339,14 @@ const ROOM_FLOOR = {
 // 8 + 8 a 16 (demande de Fabrice : 8 defis par etage).
 const MISSIONS_DATA = [
   { id:1,  room:"Salle de danse"      },
-  { id:2,  room:"Couloir Bas"         },
-  { id:3,  room:"Couloir Haut"        },
+  { id:2,  room:"Couloir du Bas"      },
+  { id:3,  room:"Couloir du Haut"     },
   { id:4,  room:"Grande Salle"        },
   { id:5,  room:"Salle des 3 marches" },
   { id:6,  room:"Cuisine"             },
   { id:7,  room:"Salle Hublot"        },
   { id:8,  room:"Info Jeunes"         },
-  { id:9,  room:"Couloir Haut"        },
+  { id:9,  room:"Couloir du Haut"     },
   { id:10, room:"Salle d'attente"     },
   { id:11, room:"Salle de danse"      },
   { id:12, room:"Grande Salle"        },
@@ -646,12 +646,12 @@ function buildQuestSheet() {
   }
   // L'apercu d'impression ne touche jamais a la partie en cours
   if (IS_PRINT_FRAME) return;
-  // Si le timer avait expire avant un reload : reaffiche l'overlay defaite
-  if (localStorage.getItem(TIMER_EXPIRED_KEY)) {
+  // Si la partie de ce mode etait terminee avant un reload : reaffiche l'overlay
+  if (isEndedForMode(TIMER_EXPIRED_KEY, mode)) {
     const reason = localStorage.getItem(DEFEAT_REASON_KEY) || 'time';
     showDefeat(reason);
   }
-  if (localStorage.getItem(VICTORY_KEY)) {
+  if (isEndedForMode(VICTORY_KEY, mode)) {
     const reason = localStorage.getItem(VICTORY_REASON_KEY) || 'missions';
     showVictory(reason);
   }
@@ -683,7 +683,7 @@ function updateQuestProgress() {
   if (fill) fill.style.width = pct + '%';
   if (text) text.textContent = `${done} / ${target}`;
 
-  if (target > 0 && done >= target && !localStorage.getItem(VICTORY_KEY)) {
+  if (target > 0 && done >= target && !isEndedForMode(VICTORY_KEY, getCurrentMode())) {
     showVictory('missions');
   }
 }
@@ -698,23 +698,29 @@ function newGame() {
   Object.keys(state).forEach(k => { if (k.startsWith(prefix)) delete state[k]; });
   saveQuestProgress(state);
   setSabotageForMode(mode, { used: false, missions: [] });
-  // Trackers (BUZZ + balle SHERIFF) sont globaux : remise a zero complete
-  localStorage.removeItem(TRACKERS_KEY);
+  // Trackers (BUZZ + balle SHERIFF + Ange) pour ce mode : remise a zero
+  const trackers = loadTrackers();
+  Object.keys(trackers).forEach(k => { if (k.startsWith(prefix) || !k.includes('|')) delete trackers[k]; });
+  saveTrackers(trackers);
   // Joueurs vivants/morts pour ce mode : remise a zero
   const playersState = loadPlayersState();
   Object.keys(playersState).forEach(k => { if (k.startsWith(prefix)) delete playersState[k]; });
   savePlayersState(playersState);
   // Remet le timer a la duree initiale du mode (arrete s'il etait en cours)
   if (typeof resetTimer === 'function') resetTimer();
-  localStorage.removeItem(TIMER_EXPIRED_KEY);
-  localStorage.removeItem(DEFEAT_REASON_KEY);
-  localStorage.removeItem(VICTORY_KEY);
-  localStorage.removeItem(VICTORY_REASON_KEY);
+  if (isEndedForMode(TIMER_EXPIRED_KEY, mode)) {
+    localStorage.removeItem(TIMER_EXPIRED_KEY);
+    localStorage.removeItem(DEFEAT_REASON_KEY);
+  }
+  if (isEndedForMode(VICTORY_KEY, mode)) {
+    localStorage.removeItem(VICTORY_KEY);
+    localStorage.removeItem(VICTORY_REASON_KEY);
+  }
   buildQuestSheet();
 }
 
-// Declenche le sabotage : tire 3 missions au hasard parmi celles du mode courant,
-// decoche leurs cases joueurs, marque le sabotage comme utilise (1 max par partie).
+// Declenche le sabotage : decoche 3 cases joueurs au hasard parmi celles du mode
+// courant (en privilegiant 3 missions distinctes), marque le sabotage comme utilise.
 function triggerSabotage() {
   const mode = getCurrentMode();
   if (getSabotageForMode(mode).used) return;
@@ -733,24 +739,36 @@ function triggerSabotage() {
     return;
   }
 
-  const targetCount = Math.min(3, eligible.length);
-  const picked = [];
-  const pool = [...eligible];
-  while (picked.length < targetCount && pool.length > 0) {
-    const idx = Math.floor(Math.random() * pool.length);
-    picked.push(pool.splice(idx, 1)[0]);
-  }
+  const affected = new Set();
+  let removed = 0;
 
-  // Pour chaque mission sabotee : decocher une case parmi celles qui sont cochees,
-  // pour garantir un impact reel.
-  picked.forEach(missionId => {
+  // 1) D'abord jusqu'a 3 missions distinctes (1 case cochee tiree au hasard chacune)
+  const pool = [...eligible];
+  while (removed < 3 && pool.length > 0) {
+    const missionId = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
     const checkedIdxs = [0, 1, 2].filter(idx => state[questCheckKey(mode, missionId, idx)]);
-    if (checkedIdxs.length === 0) return;
+    if (checkedIdxs.length === 0) continue;
     const playerIdx = checkedIdxs[Math.floor(Math.random() * checkedIdxs.length)];
     delete state[questCheckKey(mode, missionId, playerIdx)];
-  });
+    affected.add(missionId);
+    removed++;
+  }
+
+  // 2) Si moins de 3 missions avaient des cases cochees, completer jusqu'a 3 cases
+  while (removed < 3) {
+    const rest = eligible.flatMap(id => [0, 1, 2]
+      .filter(idx => state[questCheckKey(mode, id, idx)])
+      .map(idx => ({ id, idx })));
+    if (rest.length === 0) break;
+    const pickBox = rest[Math.floor(Math.random() * rest.length)];
+    delete state[questCheckKey(mode, pickBox.id, pickBox.idx)];
+    affected.add(pickBox.id);
+    removed++;
+  }
+
+  const picked = [...affected].sort((a, b) => a - b);
   saveQuestProgress(state);
-  setSabotageForMode(mode, { used: true, missions: picked.sort((a, b) => a - b) });
+  setSabotageForMode(mode, { used: true, missions: picked });
 
   buildQuestSheet();
 
@@ -781,7 +799,7 @@ function initQuestSheetListeners() {
     if (!box.classList.contains('checked')) {
       const target = getCrewMissionTarget(getModeConfig(getCurrentMode()));
       const done = countCheckedQuestBoxes(content);
-      if (done + 1 === target && !localStorage.getItem(VICTORY_KEY) && !confirmGameEnd('Victoire des Crewmates')) return;
+      if (done + 1 === target && !isEndedForMode(VICTORY_KEY, getCurrentMode()) && !confirmGameEnd('Victoire des Crewmates')) return;
     }
     box.classList.toggle('checked');
     const state = loadQuestProgress();
@@ -1059,7 +1077,7 @@ function defiCardHTML(d) {
       <div class="defi-side"><small>DÉFI</small><b>${pad2(d.num)}</b><span>${floor}</span></div>
       <div class="defi-main">
         <div class="defi-text">${d.text}</div>
-        <div class="defi-ft">${crewSVGc(d.color === 'red' ? '#f2545b' : '#3d8bfd', 'crewmate', 7)}Mission ${d.color === 'red' ? "à l'étage" : 'au rez-de-chaussée'}</div>
+        <div class="defi-ft">${crewSVGc(d.color === 'red' ? '#f2545b' : '#3d8bfd', 'crewmate', 7)}${d.short}</div>
       </div>
     </div>`;
 }
@@ -1069,15 +1087,15 @@ function defiBackHTML(color) {
   return `<div class="defi-back style-c ${color}"><div class="defi-back-medal">DÉFI</div></div>`;
 }
 
-// Génère les pages d'impression des défis : 2 par feuille A4, en paysage
-// (format A5, a accrocher au mur), chaque recto suivi de son verso.
+// Génère les pages d'impression des défis : les 16 défis (8 étage + 8 RDC),
+// 2 par feuille A4, chaque recto suivi de son verso. On imprime une seule fois
+// tout le jeu, puis on accroche 01-08 (8 j), 01-12 (12 j) ou 01-16 (16 j).
 function buildDefisPrintPages() {
   const container = document.getElementById('defis-print-container');
   if (!container) return;
 
-  const cfg = getModeConfig(getCurrentMode());
-  const reds  = DEFIS.filter(d => d.color === 'red'  && d.num <= cfg.missions);
-  const blues = DEFIS.filter(d => d.color === 'blue' && d.num <= cfg.missions);
+  const reds  = DEFIS.filter(d => d.color === 'red');
+  const blues = DEFIS.filter(d => d.color === 'blue');
   const PER_PAGE = 2;
 
   let html = '';
@@ -1126,22 +1144,22 @@ function buildDefisPrintPages() {
 //   red  -> defi etage  -> N° rouge sur les cartes et la fiche Quests
 //   blue -> defi RDC    -> N° bleu  sur les cartes et la fiche Quests
 const DEFIS = [
-  { num:  1, short: "Danser une minute", text: "Danse pendant une minute sans t'arrêter, même si quelqu'un entre dans la salle." },
-  { num:  2, short: "Interdit d'aller à l'étage", text: "Tu n'as plus le droit d'aller à l'étage jusqu'à la fin du prochain meeting." },
-  { num:  3, short: "Interdit de descendre", text: "Tu n'as plus le droit de descendre jusqu'à la fin du prochain meeting." },
-  { num:  4, short: "Répéter son voisin", text: "Répète tout ce que dit le joueur le plus proche de toi jusqu'au prochain meeting." },
-  { num:  5, short: "Se déplacer sans bruit", text: "Tu dois te déplacer sans faire aucun bruit jusqu'au prochain meeting." },
-  { num:  6, short: "Raconter une blague", text: "Raconte une blague à un autre joueur. S'il rit, il lui est interdit de parler jusqu'au prochain meeting." },
-  { num:  7, short: "La statue du Hublot", text: "Fais la statue devant le Hublot en prenant une drôle de pose pendant 30 secondes. Si quelqu'un te voit, reste dans cette position jusqu'à ce qu'il te parle, une minute au plus." },
-  { num:  8, short: "Monter et descendre 2 fois", text: "Monte et descends les escaliers 2 fois de suite avant de pouvoir aller où tu veux." },
-  { num:  9, short: "Marcher à reculons", text: "Déplace-toi en marche arrière pendant 2 minutes, sauf dans les escaliers." },
-  { num: 10, short: "Le talkie-walkie", text: "Tu dois faire semblant de parler dans un talkie-walkie à chaque fois que tu t'adresses à quelqu'un, jusqu'au prochain meeting. N'oublie pas de dire « Terminé » à la fin de chaque phrase." },
-  { num: 11, short: "Suivre le plus proche", text: "Suis le joueur le plus proche de toi pendant 10 secondes sans lui expliquer pourquoi." },
-  { num: 12, short: "Prénoms interdits", text: "Interdiction de prononcer le prénom d'un autre joueur. Invente un surnom pour chacun, jusqu'au prochain meeting." },
-  { num: 13, short: "Applaudir en entrant", text: "Applaudis 3 fois dès que tu entres dans une pièce, jusqu'à ce que tu reviennes dans la Grande Salle." },
-  { num: 14, short: "Chuchoter 2 minutes", text: "Pendant 2 minutes tu dois parler uniquement en chuchotant." },
-  { num: 15, short: "5 pompes ou une comptine", text: "Fais 5 pompes immédiatement. Si tu ne peux pas, chante une comptine à la place." },
-  { num: 16, short: "« Suspect » à chaque personne", text: "Baisse les bras, marche les jambes écartées et dis « suspect » à chaque personne que tu croises, pendant 2 minutes." },
+  { num:  1, short: "Dancefloor", text: "Danse pendant 30 secondes sans t'arrêter." },
+  { num:  2, short: "Le faux coupable", text: "Pour les 3 prochains joueurs que tu croises, fige-toi quelques secondes les deux mains en l'air, puis reprends ta route." },
+  { num:  3, short: "Les lasers", text: "Traverse tout le Couloir du Haut comme un agent secret qui esquive des lasers invisibles." },
+  { num:  4, short: "L'alibi suspect", text: "Va voir un joueur, regarde autour de toi d'un air méfiant, dis-lui « Je te jure que j'ai rien fait » et repars sans rien dire." },
+  { num:  5, short: "Le podium", text: "Monte sur la plus haute des 3 marches, lève les deux bras en champion et salue un public imaginaire pendant 10 secondes." },
+  { num:  6, short: "Le chef cuistot", text: "Mime la préparation d'un plat (couper, mélanger, goûter) pendant 20 secondes." },
+  { num:  7, short: "La statue", text: "Fais une drôle de statue devant le Hublot pendant 30 secondes. Si quelqu'un te voit, reste figé jusqu'à ce qu'il te parle." },
+  { num:  8, short: "Le mot de passe", text: "Demande à un joueur « C'est quoi le mot de passe ? ». Peu importe sa réponse, dis « Ok, tu peux passer » et pars sans rien dire." },
+  { num:  9, short: "Fausse filature", text: "Fais 3 pas, retourne-toi brusquement comme si on te suivait, puis repars. À faire 3 fois." },
+  { num: 10, short: "Le talkie-walkie", text: "Fais semblant de parler dans un talkie-walkie à chaque fois que tu t'adresses à quelqu'un, jusqu'au prochain meeting. N'oublie pas de dire « Terminé » à la fin de chaque phrase." },
+  { num: 11, short: "Le suiveur", text: "Suis le joueur le plus proche de toi pendant 10 secondes sans lui expliquer pourquoi." },
+  { num: 12, short: "Le garde du corps", text: "Protège un joueur en te mettant devant lui, en surveillant chaque entrée, sans lui expliquer pourquoi. Jusqu'au prochain meeting." },
+  { num: 13, short: "Applaudissements", text: "Applaudis 3 fois dès que tu entres dans une pièce, jusqu'à ce que tu reviennes dans la Grande Salle." },
+  { num: 14, short: "Patient pressé", text: "Assieds-toi dans la Salle d'attente, regarde ton poignet (même sans montre) et tape du pied d'un air impatient pendant 15 secondes avant de repartir en soufflant." },
+  { num: 15, short: "L'inspecteur", text: "Observe 2 joueurs différents pendant 5 secondes chacun en plissant les yeux et en hochant la tête d'un air très sérieux." },
+  { num: 16, short: "« Suspect » à 3 personnes", text: "Baisse les bras, marche les jambes écartées et dis « suspect » aux 3 prochaines personnes que tu croises." },
 ].map(d => ({ ...d, color: ROOM_FLOOR[MISSIONS_DATA[d.num - 1].room] === 'etage' ? 'red' : 'blue' }));
 
 // Lookups dérivés : utilisés par les cartes, la fiche Quests et le livret.
@@ -1268,11 +1286,16 @@ const DEFEAT_REASON_KEY = 'among-us:defeat-reason:v1';
 const VICTORY_KEY = 'among-us:victory:v1';
 const VICTORY_REASON_KEY = 'among-us:victory-reason:v1';
 
+function isEndedForMode(key, mode) {
+  const v = localStorage.getItem(key);
+  return v === String(mode) || v === '1';
+}
+
 // La partie est finie : le minuteur s'arrete (sinon, a zero, il afficherait
 // une defaite "temps ecoule" par-dessus le resultat).
 function showDefeat(reason = 'time') {
   pauseTimer();
-  localStorage.setItem(TIMER_EXPIRED_KEY, '1');
+  localStorage.setItem(TIMER_EXPIRED_KEY, String(getCurrentMode()));
   localStorage.setItem(DEFEAT_REASON_KEY, reason);
   const defeat = document.querySelector('#quest-sheet-content .quest-defeat');
   if (!defeat) return;
@@ -1287,7 +1310,7 @@ function showDefeat(reason = 'time') {
 
 function showVictory(reason = 'missions') {
   pauseTimer();
-  localStorage.setItem(VICTORY_KEY, '1');
+  localStorage.setItem(VICTORY_KEY, String(getCurrentMode()));
   localStorage.setItem(VICTORY_REASON_KEY, reason);
   const content = document.getElementById('quest-sheet-content');
   if (!content) return;
@@ -1374,7 +1397,8 @@ function startGame(mode) {
   document.body.classList.add('in-game');
   setQuestsTitle('Partie en cours');
   showTab('quests');
-  if (!timerEndAt) startTimer();
+  const ended = isEndedForMode(VICTORY_KEY, mode) || isEndedForMode(TIMER_EXPIRED_KEY, mode);
+  if (!timerEndAt && !ended) startTimer();
 }
 
 // Sort du mode partie : reaffiche la sidebar, retourne a l'accueil.
@@ -1479,10 +1503,12 @@ function loadTrackers() {
 }
 function saveTrackers(state) { localStorage.setItem(TRACKERS_KEY, JSON.stringify(state)); }
 function initTrackers() {
+  const mode = getCurrentMode();
   const state = loadTrackers();
   document.querySelectorAll('.tracker-circle[data-tracker]').forEach(c => {
     const key = c.dataset.tracker;
-    if (state[key]) c.classList.add('used');
+    const storageKey = `${mode}|${key}`;
+    if (state[storageKey]) c.classList.add('used');
     else c.classList.remove('used');
     if (c._trackerListenerAttached) return;
     c._trackerListenerAttached = true;
@@ -1493,7 +1519,7 @@ function initTrackers() {
         twin.classList.toggle('used', isUsed);
       });
       const newState = loadTrackers();
-      newState[key] = isUsed;
+      newState[`${getCurrentMode()}|${key}`] = isUsed;
       saveTrackers(newState);
     });
   });
@@ -1501,21 +1527,17 @@ function initTrackers() {
 
 
 // ═══════════════════════════════════════════════════
-// LIVRET DU MAITRE DU JEU (pages A4)
+// LIVRET DU MAITRE DU JEU (12 pages A4, toutes variantes : 8, 12 et 16 joueurs)
 // ═══════════════════════════════════════════════════
-// Allege le 2026-11-03 avec Fabrice : ce qui est deja imprime a part (cartes,
-// defis, fiche Quests) n'y est plus recopie. A la place, des pages utiles au
-// maitre du jeu : preparer, pendant la partie, plan des missions, qui a quoi,
-// et l'aide-memoire au dos.
+// Fusionne en un seul livret universel (6 feuilles A4 recto-verso : l'aide-memoire
+// tombe en page 12, au dos). Contient les 3 variantes (8, 12, 16 joueurs), le plan
+// complet des 16 missions avec reperes de mode, et les 3 tableaux « Qui a quoi ».
 function buildLivret() {
   const container = document.getElementById('livret-dynamic');
   if (!container) return;
-  const mode = getCurrentMode();
-  const cfg = getModeConfig(mode);
 
-  // La couverture annonce le mode imprime : le livret ne contient que lui.
   const coverMeta = document.querySelector('#livret-book .livret-cover .lc-meta');
-  if (coverMeta) coverMeta.textContent = `${mode} joueurs`;
+  if (coverMeta) coverMeta.textContent = '8 · 12 · 16 joueurs';
 
   const page = (tag, title, contentHTML, num) => `
     <div class="livret-page" id="livret-p${num}">
@@ -1532,33 +1554,34 @@ function buildLivret() {
     html += page(tag, title, contentHTML, pageNum++);
   };
 
-  // 1) Preparer la partie : composition du mode imprime + liste a cocher
+  // 1) Preparer la partie : recapitulatif des 3 variantes + liste a cocher
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
-  const compo = [plural(cfg.crew, 'Crewmate'), plural(cfg.imp, 'Impostor')];
-  if (cfg.sheriff)  compo.push('1 Sheriff');
-  if (cfg.engineer) compo.push('1 Ingénieur');
+  const modeCards = MODE_NUMBERS.map(m => {
+    const c = MODES[m];
+    const compo = [plural(c.crew, 'Crewmate'), plural(c.imp, 'Impostor')];
+    if (c.sheriff)  compo.push('1 Sheriff');
+    if (c.engineer) compo.push('1 Ingénieur');
+    return `<div class="prep-variant ${c.accent}">
+      <div class="prep-variant-head"><strong>${m} joueurs</strong><span>${c.durationMin} min · ${c.missions} missions</span></div>
+      <div class="prep-variant-compo">${compo.join(' · ')}</div>
+    </div>`;
+  }).join('');
   const steps = [
-    'Imprimer les cartes, les défis et les pancartes (onglet Impressions), puis les plastifier.',
-    'Accrocher chaque défi dans sa salle : voir le Plan des missions.',
-    'Poser une pancarte LIBRE sur la porte de chaque pièce.',
-    `Préparer la tablette : Jouer, ${mode} joueurs${mode === ANGEL_MODE ? ', Ange gardien si on joue avec' : ''}. La poser dans la salle de Meeting.`,
+    'Imprimer les cartes du mode choisi (8, 12 ou 16 joueurs), les 16 défis et les pancartes, puis les plastifier.',
+    'Accrocher les défis du mode dans leur salle : N°01 à 08 (8 j), N°01 à 12 (12 j) ou N°01 à 16 (16 j) — voir le Plan des missions.',
+    'Poser une pancarte LIBRE sur la porte de chaque pièce (dès 12 joueurs).',
+    "Préparer la tablette : Jouer, choisir 8, 12 ou 16 joueurs (et l'Ange gardien si besoin). La poser dans la Grande Salle.",
     'Réunir les joueurs et rappeler les règles.',
-    'Distribuer les cartes face cachée : chacun lit son rôle en secret.',
-    'Tout le monde ferme les yeux ; les Impostors les ouvrent et se reconnaissent.',
+    'Distribuer les cartes du mode face cachée : chacun lit son rôle en secret.',
+    'Tout le monde ferme les yeux ; les Impostors les ouvrent et se reconnaissent (dès 12 joueurs).',
     'Lancer le minuteur : la partie commence.',
   ];
   add('Avant la partie', 'Préparer la partie', `
-    <div class="prep-mode">
-      <div class="prep-count">${mode}<small>joueurs</small></div>
-      <div class="prep-facts">
-        <div><strong>${cfg.durationMin} min</strong> · ${cfg.missions} missions</div>
-        <div>${compo.join(' · ')}</div>
-        ${mode === ANGEL_MODE ? '<div class="prep-option">Option : Ange gardien, carte Blanc à la place de la carte Gris</div>' : ''}
-      </div>
-    </div>
+    <div class="prep-variants">${modeCards}</div>
+    <p class="prep-option-bar">Option à 16 joueurs : <strong>Ange gardien</strong> (carte Blanc à la place de la carte Gris).</p>
     <ul class="checklist">${steps.map(s => `<li>${s}</li>`).join('')}</ul>`);
 
-  // 2) Regles (clonees de l'onglet Regles)
+  // 2) Regles (clonees de l'onglet Regles — toutes variantes incluses)
   add('Règles', 'Rôles &amp; mise en place', '<div class="rules-container" id="livret-rules-page-1"></div>', 'Règles : rôles et mise en place');
   add('Règles · suite', 'Défis &amp; déroulement', '<div class="rules-container" id="livret-rules-page-2"></div>', 'Règles : défis et déroulement');
   add('Règles · fin', 'Morts &amp; fin de partie', '<div class="rules-container" id="livret-rules-page-3"></div>', 'Règles : morts et fin de partie');
@@ -1571,37 +1594,59 @@ function buildLivret() {
     ['Meeting et vote', "Le maître du jeu anime le débat puis le vote. Majorité simple ; en cas d'égalité ou si les SKIP l'emportent, personne n'est éliminé."],
     ['Éliminations', 'Toucher le joueur éliminé sur la tablette (Équipage). Si cela termine la partie, la tablette demande confirmation.'],
     ['Buzz', '3 par partie, un par joueur. Cocher un rond Buzz à chaque fois.'],
-    cfg.sheriff ? ['Sheriff', 'Quand il tire, cocher la balle du Sheriff.'] : null,
-    ['Sabotage', "Une fois par partie, jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
-    mode === ANGEL_MODE ? ['Ange gardien', "Noter le joueur béni. Au vote suivant, s'il est le plus voté : annoncer « Protégé par l'Ange » et cocher la bénédiction."] : null,
+    ['Sheriff (12 & 16 j)', 'Quand il tire, cocher la balle du Sheriff.'],
+    ['Sabotage (12 & 16 j)', "Une fois par partie, jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
+    ['Ange gardien (16 j)', "Option. Noter le joueur béni. Au vote suivant, s'il est le plus voté : annoncer « Protégé par l'Ange » et cocher la bénédiction."],
     ['Fin de partie', 'La tablette annonce la victoire : missions terminées, Impostors éliminés, parité ou temps écoulé.'],
-  ].filter(Boolean);
+  ];
   add('Pendant la partie', 'Le rôle du maître du jeu',
     `<dl class="during">${during.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`, 'Pendant la partie');
 
-  // 4) Plan des missions : par etage puis par salle, numero + defi en bref
-  const inMode = MISSIONS_DATA.filter(m => m.id <= cfg.missions);
+  // 4) Plan des missions : les 16 missions par etage puis par salle, avec repere de mode
+  const modeBadge = id => id <= 8 ? '' : id <= 12
+    ? '<span class="plan-mode m12">12+</span>'
+    : '<span class="plan-mode m16">16</span>';
   const floorBlock = (floor, label) => {
-    const rooms = [...new Set(inMode.filter(m => MISSION_FLOOR_BY_ID[m.id] === floor).map(m => m.room))];
+    const rooms = [...new Set(MISSIONS_DATA.filter(m => MISSION_FLOOR_BY_ID[m.id] === floor).map(m => m.room))];
     return `<div class="plan-floor ${floor}">
       <div class="plan-floor-title">${label}</div>
       ${rooms.map(room => `<div class="plan-room">
         <div class="plan-room-name">${room}</div>
-        ${inMode.filter(m => m.room === room).map(m => `<div class="plan-line"><span class="mission-num ${floor}">${pad2(m.id)}</span><span>${DEFIS[m.id - 1].short}</span></div>`).join('')}
+        ${MISSIONS_DATA.filter(m => m.room === room).map(m => `<div class="plan-line"><span class="mission-num ${floor}">${pad2(m.id)}</span><span class="plan-short">${DEFIS[m.id - 1].short}</span>${modeBadge(m.id)}</div>`).join('')}
       </div>`).join('')}
     </div>`;
   };
-  add('Installation', 'Plan des missions', `<div class="plan">${floorBlock('etage', 'Étage')}${floorBlock('rdc', 'Rez-de-chaussée')}</div>`);
+  add('Installation', 'Plan des missions', `
+    <p class="plan-legend">N°01 à 08 : <strong>tous modes</strong> · <span class="plan-mode m12">12+</span> N°09 à 12 : dès 12 joueurs · <span class="plan-mode m16">16</span> N°13 à 16 : 16 joueurs</p>
+    <div class="plan">${floorBlock('etage', 'Étage')}${floorBlock('rdc', 'Rez-de-chaussée')}</div>`);
 
-  // 5) Qui a quoi : couleur, role et missions de chaque carte, par couleur
-  const cards = getCardSet(mode).slice().sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
-  const rows = cards.map(c => `<tr>
-      <td><span class="who-color"><i style="background:${c.color.hex}"></i>${c.color.name}</span></td>
-      <td><span class="role-pill ${c.type}">${ROLE_LABEL[c.type]}</span>${c.type === 'angel' ? '<small>option, à la place de Gris</small>' : ''}</td>
-      <td class="who-missions">${c.missions.map(m => `<span class="mission-num ${MISSION_FLOOR_BY_ID[m]}">${pad2(m)}</span>`).join('')}</td>
-    </tr>`).join('');
-  add('Cartes', 'Qui a quoi', `<table class="who"><thead><tr><th>Couleur</th><th>Rôle</th><th>Missions</th></tr></thead><tbody>${rows}</tbody></table>`);
+  // 5) Qui a quoi : 8 et 12 joueurs (p. 10), puis 16 joueurs (p. 11)
+  const buildWhoTable = (m, cls = '') => {
+    const cards = getCardSet(m).slice().sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
+    const rows = cards.map(c => `<tr>
+        <td><span class="who-color"><i style="background:${c.color.hex}"></i>${c.color.name}</span></td>
+        <td><span class="role-pill ${c.type}">${ROLE_LABEL[c.type]}</span>${c.type === 'angel' ? '<small>option, à la place de Gris</small>' : ''}</td>
+        <td class="who-missions">${c.missions.map(id => `<span class="mission-num ${MISSION_FLOOR_BY_ID[id]}">${pad2(id)}</span>`).join('')}</td>
+      </tr>`).join('');
+    return `<table class="who${cls ? ' ' + cls : ''}"><thead><tr><th>Couleur</th><th>Rôle</th><th>Missions</th></tr></thead><tbody>${rows}</tbody></table>`;
+  };
+  add('Cartes · 8 &amp; 12 joueurs', 'Qui a quoi (8 &amp; 12 joueurs)', `
+    <div class="who-block">
+      <div class="who-subhead blue">8 joueurs · 8 missions · 20 min</div>
+      ${buildWhoTable(8, 'compact')}
+    </div>
+    <div class="who-block">
+      <div class="who-subhead orange">12 joueurs · 12 missions · 30 min</div>
+      ${buildWhoTable(12, 'compact')}
+    </div>`, 'Qui a quoi · 8 & 12 joueurs');
 
+  add('Cartes · 16 joueurs', 'Qui a quoi (16 joueurs)', `
+    <div class="who-block">
+      <div class="who-subhead pink">16 joueurs · 16 missions · 40 min · + option Ange gardien</div>
+      ${buildWhoTable(16)}
+    </div>`, 'Qui a quoi · 16 joueurs');
+
+  toc.push({ title: 'Aide-mémoire (au dos)', page: pageNum });
   container.innerHTML = html;
 
   // Sommaire
@@ -1611,11 +1656,7 @@ function buildLivret() {
       `<li><a href="#livret-p${e.page}"><span class="toc-title">${e.title}</span><span class="toc-page">p. ${e.page}</span></a></li>`).join('');
   }
 
-  // Regles : sections de l'onglet Regles. Sections : 0 roles, 1 mise en place,
-  // 2 defis, 3 deroulement, 4 sabotages (deja dans Regles speciales), 5 morts,
-  // 6 fin de partie, 7 aide-memoire (au dos du livret). L'Ange gardien (.only-16)
-  // n'a pas de page a lui (choix de Fabrice) : a 16 joueurs, il est presente avec
-  // les autres roles, avec sa regle complete.
+  // Regles : sections de l'onglet Regles, avec tous les roles visibles dans le livret
   const tabRules = document.querySelector('#tab-rules');
   const allSections = tabRules ? Array.from(tabRules.querySelectorAll('.rules-section')) : [];
   const distribute = (targetId, indices) => {
@@ -1624,11 +1665,17 @@ function buildLivret() {
     indices.forEach(i => {
       if (!allSections[i]) return;
       const clone = allSections[i].cloneNode(true);
-      if (mode !== ANGEL_MODE) clone.querySelectorAll('.only-16').forEach(e => e.remove());
+      clone.querySelectorAll('.only-16').forEach(e => e.classList.remove('only-16'));
       target.appendChild(clone);
     });
   };
   distribute('livret-rules-page-1', [0, 1]);
+  const sheriffTitle = container.querySelector('#livret-rules-page-1 .rules-role-card.sheriff .rules-role-title');
+  if (sheriffTitle) sheriffTitle.innerHTML = 'SHERIFF <span class="role-mode-tag">12 &amp; 16 j</span>';
+  const engTitle = container.querySelector('#livret-rules-page-1 .rules-role-card.engineer .rules-role-title');
+  if (engTitle) engTitle.innerHTML = 'INGÉNIEUR <span class="role-mode-tag">16 j</span>';
+  const angelTitle = container.querySelector('#livret-rules-page-1 .rules-role-card.angel .rules-role-title');
+  if (angelTitle) angelTitle.innerHTML = 'ANGE GARDIEN <span class="role-mode-tag">option 16 j</span>';
   const angelRole = container.querySelector('#livret-rules-page-1 .rules-role-card.angel .rules-role-text');
   if (angelRole) {
     angelRole.innerHTML = `Option à 16 joueurs : la carte Blanc remplace la carte Gris, avec les mêmes missions. L'<span class="kw-purple">ANGE</span> est un Crewmate comme les autres. À sa mort, il désigne discrètement au maître du jeu un joueur à protéger : au <strong>prochain vote</strong>, si ce joueur est le plus voté, il n'est pas éliminé, et le maître du jeu annonce « Protégé par l'Ange ». <em>Une seule fois</em> par partie.`;
@@ -1637,48 +1684,55 @@ function buildLivret() {
   distribute('livret-rules-page-3', [5, 6]);
   const memo = document.getElementById('livret-memo');
   const memoSrc = allSections[7] && allSections[7].querySelector('.rules-list');
-  if (memo && memoSrc) memo.replaceChildren(memoSrc.cloneNode(true));
+  if (memo && memoSrc) {
+    const memoClone = memoSrc.cloneNode(true);
+    memoClone.querySelectorAll('.only-16').forEach(e => e.classList.remove('only-16'));
+    memo.replaceChildren(memoClone);
+  }
 
-  // Regles speciales : Fantome + Ingenieur (l'Ange est avec les roles, page 1)
+  // Regles speciales : Fantome + Ingenieur (tous deux toujours presents dans le livret)
   const sabSrc = document.querySelector('#tab-sabotage .sabotage-container');
   const sabMerged = container.querySelector('#livret-sabotage-merged');
   if (sabSrc && sabMerged) {
     Array.from(sabSrc.querySelectorAll(':scope > .sabotage-card')).forEach(c => {
-      if (!cfg.engineer && c.querySelector('.tag.cyan')) return;
       if (c.classList.contains('only-16')) return;
       sabMerged.appendChild(c.cloneNode(true));
     });
   }
 }
 
-// Fiche Quests imprimable (a part du livret) : la fiche des joueurs, en secours
-// si la partie se joue sans tablette. Pas de salle (les joueurs la decouvrent).
+// Fiches Quests imprimables (3 pages : 8, 12 et 16 joueurs) : fiches des joueurs
+// en secours si la partie se joue sans tablette. Pas de salle (les joueurs la decouvrent).
 function buildQuestsPrintPage() {
   const container = document.getElementById('quests-print-container');
   if (!container) return;
-  const mode = getCurrentMode();
-  const cfg = getModeConfig(mode);
-  const rows = MISSIONS_DATA.filter(m => m.id <= cfg.missions).map(m => {
-    const floor = MISSION_FLOOR_BY_ID[m.id];
-    return `<div class="qp-row"><span class="mission-num ${floor}">${pad2(m.id)}</span><span class="qp-floor">${floor === 'etage' ? 'Étage' : 'RDC'}</span><span class="qp-boxes"><i></i><i></i><i></i></span></div>`;
+  container.innerHTML = MODE_NUMBERS.map(mode => {
+    const cfg = getModeConfig(mode);
+    const rows = MISSIONS_DATA.filter(m => m.id <= cfg.missions).map(m => {
+      const floor = MISSION_FLOOR_BY_ID[m.id];
+      return `<div class="qp-row"><span class="mission-num ${floor}">${pad2(m.id)}</span><span class="qp-floor">${floor === 'etage' ? 'Étage' : 'RDC'}</span><span class="qp-boxes"><i></i><i></i><i></i></span></div>`;
+    }).join('');
+    const tools = [
+      ['Buzz', 3],
+      cfg.sheriff ? ['Balle du Sheriff', 1] : null,
+      mode === ANGEL_MODE ? ["Bénédiction de l'Ange (option)", 1] : null,
+      cfg.imp > 1 ? ['Sabotage', 1] : null,
+    ].filter(Boolean);
+    return `
+      <div class="print-page quests-page">
+        <div class="print-page-label">FICHE QUESTS · ${mode} JOUEURS</div>
+        <div class="qp">
+          <div class="qp-head">
+            <h2 class="qp-title">Missions de l'équipage</h2>
+            <span class="qp-mode-pill ${cfg.accent}">${mode} joueurs · ${cfg.durationMin} min</span>
+          </div>
+          <p class="qp-intro">Cochez une case quand vous terminez une de vos missions. Les Impostors ne cochent pas.
+            Victoire des Crewmates à <strong>${getCrewMissionTarget(cfg)} cases</strong>.</p>
+          <div class="qp-rows">${rows}</div>
+          <div class="qp-tools">${tools.map(([t, n]) => `<div class="qp-tool"><span>${t}</span><span class="qp-circles">${'<i></i>'.repeat(n)}</span></div>`).join('')}</div>
+        </div>
+      </div>`;
   }).join('');
-  const tools = [
-    ['Buzz', 3],
-    cfg.sheriff ? ['Balle du Sheriff', 1] : null,
-    mode === ANGEL_MODE ? ["Bénédiction de l'Ange (option)", 1] : null,
-    ['Sabotage', 1],
-  ].filter(Boolean);
-  container.innerHTML = `
-    <div class="print-page quests-page">
-      <div class="print-page-label">FICHE QUESTS · ${mode} JOUEURS</div>
-      <div class="qp">
-        <h2 class="qp-title">Missions de l'équipage</h2>
-        <p class="qp-intro">Cochez une case quand vous terminez une de vos missions. Les Impostors ne cochent pas.
-          Victoire des Crewmates à <strong>${getCrewMissionTarget(cfg)} cases</strong>.</p>
-        <div class="qp-rows">${rows}</div>
-        <div class="qp-tools">${tools.map(([t, n]) => `<div class="qp-tool"><span>${t}</span><span class="qp-circles">${'<i></i>'.repeat(n)}</span></div>`).join('')}</div>
-      </div>
-    </div>`;
 }
 
 // Impression de l'apercu : tout ce qui s'affiche s'imprime (format A4 sans

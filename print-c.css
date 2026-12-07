@@ -225,36 +225,44 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .toc-page { color: var(--muted); }
 
-/* Préparer la partie : le mode imprimé + liste à cocher */
-.prep-mode { display: flex; align-items: center; gap: 7mm; margin-bottom: 7mm; }
-.prep-count {
-  flex: none; width: 30mm; height: 30mm;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border: .8mm solid var(--ink); border-radius: 4mm; background: var(--pink);
-  color: #fff; text-shadow: var(--ol); font: 700 30pt/1 'Fredoka', sans-serif;
+/* Préparer la partie : 3 variantes + liste à cocher */
+.prep-variants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin-bottom: 3.5mm; }
+.prep-variant { border: .8mm solid var(--ink); border-radius: 3.5mm; overflow: hidden; background: #fff; }
+.prep-variant-head {
+  display: flex; flex-direction: column; gap: .4mm;
+  padding: 2mm 3mm; border-bottom: .7mm solid var(--ink);
+  color: #fff; text-shadow: var(--ol-sm);
 }
-.prep-count small { margin-top: 1mm; font: 700 9pt 'Fredoka', sans-serif; text-shadow: var(--ol-sm); }
-.prep-facts { display: flex; flex-direction: column; gap: 2mm; font-size: 11pt; }
-.prep-facts strong { font: 700 14pt 'Fredoka', sans-serif; }
-.prep-option { color: #7a4fe0; font-weight: 800; }
+.prep-variant.blue   .prep-variant-head { background: var(--R); }
+.prep-variant.orange .prep-variant-head { background: var(--orange); }
+.prep-variant.pink   .prep-variant-head { background: var(--pink); }
+.prep-variant-head strong { font: 700 13pt/1.05 'Fredoka', sans-serif; }
+.prep-variant-head span { font: 800 8.5pt/1.1 'Nunito', sans-serif; opacity: .96; }
+.prep-variant-compo { padding: 2mm 3mm; font: 700 9pt/1.3 'Nunito', sans-serif; color: var(--ink); }
+.prep-option-bar {
+  margin: 0 0 5mm; padding: 2mm 3.5mm;
+  border: .6mm dashed #7a4fe0; border-radius: 2.5mm; background: #f6f2ff;
+  color: #5c33c6; font-size: 9.5pt; font-weight: 700;
+}
 .checklist { list-style: none; padding: 0; margin: 0; }
 .checklist li {
-  position: relative; padding: 3.2mm 0 3.2mm 12mm;
-  border-bottom: .3mm solid var(--line); font-size: 11.5pt; font-weight: 700;
+  position: relative; padding: 2.7mm 0 2.7mm 11mm;
+  border-bottom: .3mm solid var(--line); font-size: 10.8pt; font-weight: 700;
 }
 .checklist li:last-child { border-bottom: 0; }
 .checklist li::before {
-  content: ''; position: absolute; left: 0; top: 2.6mm;
-  width: 6.5mm; height: 6.5mm; border: .7mm solid var(--ink); border-radius: 1.6mm; background: #fff;
+  content: ''; position: absolute; left: 0; top: 2.3mm;
+  width: 6mm; height: 6mm; border: .7mm solid var(--ink); border-radius: 1.6mm; background: #fff;
 }
 
 /* Pendant la partie : le rôle du maître du jeu */
-.during { display: grid; grid-template-columns: 38mm 1fr; margin: 0; border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; }
-.during dt { padding: 3.2mm 4mm; background: #eef3f8; border-bottom: .3mm solid var(--line); font: 700 11pt 'Fredoka', sans-serif; }
-.during dd { margin: 0; padding: 3.2mm 4mm; border-bottom: .3mm solid var(--line); font-size: 10.5pt; }
+.during { display: grid; grid-template-columns: 44mm 1fr; margin: 0; border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; }
+.during dt { padding: 3mm 4mm; background: #eef3f8; border-bottom: .3mm solid var(--line); font: 700 10.5pt 'Fredoka', sans-serif; }
+.during dd { margin: 0; padding: 3mm 4mm; border-bottom: .3mm solid var(--line); font-size: 10.2pt; }
 .during dt:last-of-type, .during dd:last-of-type { border-bottom: 0; }
 
 /* Plan des missions : par étage, puis par salle */
+.plan-legend { margin: 0 0 4.5mm; font-size: 9.5pt; color: var(--muted); }
 .plan { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
 .plan-floor { border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; }
 .plan-floor-title { padding: 2.5mm 4mm; border-bottom: .8mm solid var(--ink); color: #fff; text-shadow: var(--ol-sm); font: 700 13pt 'Fredoka', sans-serif; }
@@ -264,6 +272,14 @@ h1, h2, h3, h4, p { margin: 0; }
 .plan-room:last-child { border-bottom: 0; }
 .plan-room-name { margin-bottom: 1.5mm; font: 700 11pt 'Fredoka', sans-serif; }
 .plan-line { display: flex; align-items: center; gap: 2.5mm; padding: .8mm 0; font-size: 10pt; font-weight: 700; }
+.plan-short { flex: 1; min-width: 0; }
+.plan-mode {
+  flex: none; display: inline-block; padding: .3mm 1.8mm;
+  border: .5mm solid var(--ink); border-radius: 1.4mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 7.5pt 'Fredoka', sans-serif; letter-spacing: .04em;
+}
+.plan-mode.m12 { background: var(--orange); }
+.plan-mode.m16 { background: var(--pink); }
 
 /* Pastilles de numéro de mission (plan, tableau, fiche Quests) */
 .plan-line .mission-num, .who-missions .mission-num, .qp-row .mission-num {
@@ -273,9 +289,24 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 
 /* Qui a quoi */
+.who-block + .who-block { margin-top: 5mm; }
+.who-subhead {
+  display: inline-block; margin-bottom: 2mm; padding: .9mm 3.2mm;
+  border: .6mm solid var(--ink); border-radius: 2mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 9.5pt 'Fredoka', sans-serif; letter-spacing: .04em;
+}
+.who-subhead.blue   { background: var(--R); }
+.who-subhead.orange { background: var(--orange); }
+.who-subhead.pink   { background: var(--pink); }
 .who { width: 100%; border-collapse: separate; border-spacing: 0; border: .8mm solid var(--ink); border-radius: 4mm; overflow: hidden; font-size: 10pt; }
 .who th { padding: 2.2mm 3mm; text-align: left; background: var(--ink); color: #fff; font: 700 9pt 'Fredoka', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .who td { padding: 1.6mm 3mm; border-top: .3mm solid var(--line); vertical-align: middle; }
+.who.compact th { padding: 1.4mm 2.8mm; font-size: 8pt; }
+.who.compact td { padding: 1.1mm 2.8mm; font-size: 9.2pt; }
+.who.compact .who-color { font-size: 9.5pt; }
+.who.compact .who-color i { width: 3.6mm; height: 3.6mm; }
+.who.compact .role-pill { padding: .2mm 2mm; font-size: 7.8pt; }
+.who.compact .who-missions .mission-num { width: 8mm; height: 5.2mm; font-size: 8.2pt; }
 .who td small { display: block; margin-top: .6mm; color: var(--muted); font-size: 7.5pt; font-weight: 800; }
 .who-color { display: inline-flex; align-items: center; gap: 2mm; font: 700 10.5pt 'Fredoka', sans-serif; }
 .who-color i { width: 4.2mm; height: 4.2mm; border-radius: 50%; border: .5mm solid var(--ink); }
@@ -298,7 +329,15 @@ h1, h2, h3, h4, p { margin: 0; }
 /* ── Fiche Quests (impression à part, pour les joueurs) ──────────── */
 .print-page.quests-page { align-items: stretch; justify-content: flex-start; padding: 18mm 14mm 14mm; }
 .qp { width: 100%; }
-.qp-title { margin-bottom: 3mm; font: 700 24pt 'Fredoka', sans-serif; }
+.qp-head { display: flex; align-items: center; justify-content: space-between; gap: 4mm; margin-bottom: 3mm; }
+.qp-title { margin: 0; font: 700 24pt 'Fredoka', sans-serif; }
+.qp-mode-pill {
+  flex: none; padding: 1.4mm 4mm; border: .8mm solid var(--ink); border-radius: 2.8mm;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 11pt 'Fredoka', sans-serif; letter-spacing: .04em;
+}
+.qp-mode-pill.blue   { background: var(--R); }
+.qp-mode-pill.orange { background: var(--orange); }
+.qp-mode-pill.pink   { background: var(--pink); }
 .qp-intro { margin-bottom: 7mm; font-size: 11pt; }
 .qp-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm 6mm; }
 .qp-row { display: flex; align-items: center; gap: 4mm; min-height: 15mm; padding: 0 4mm; border: .8mm solid var(--ink); border-radius: 3.5mm; }
@@ -355,7 +394,11 @@ h1, h2, h3, h4, p { margin: 0; }
 /* Dans le livret, pas de cadre dans un cadre (demande de Fabrice) : les rôles et les
    conditions de victoire sont de simples colonnes, avec un titre de couleur. */
 .rules-roles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 7mm; }
-.rules-role-title { font: 700 11pt 'Fredoka', sans-serif; }
+.rules-role-title { display: flex; align-items: center; gap: 2mm; font: 700 11pt 'Fredoka', sans-serif; }
+.role-mode-tag {
+  padding: .2mm 1.8mm; border: .5mm solid var(--ink); border-radius: 1.4mm;
+  background: #eef3f8; color: var(--ink); font: 800 7.5pt 'Nunito', sans-serif; letter-spacing: .04em;
+}
 .rules-role-card.crewmate .rules-role-title { color: #1f9e37; }
 .rules-role-card.impostor .rules-role-title { color: #d62f3e; }
 .rules-role-card.sheriff  .rules-role-title { color: #a77a00; }
