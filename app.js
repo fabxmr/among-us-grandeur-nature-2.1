@@ -1126,22 +1126,22 @@ function buildDefisPrintPages() {
 //   red  -> defi etage  -> N° rouge sur les cartes et la fiche Quests
 //   blue -> defi RDC    -> N° bleu  sur les cartes et la fiche Quests
 const DEFIS = [
-  { num:  1, short: "Danser une minute", text: "Danse pendant une minute sans t'arrêter, peu importe où tu te trouves." },
+  { num:  1, short: "Danser une minute", text: "Danse pendant une minute sans t'arrêter, même si quelqu'un entre dans la salle." },
   { num:  2, short: "Interdit d'aller à l'étage", text: "Tu n'as plus le droit d'aller à l'étage jusqu'à la fin du prochain meeting." },
   { num:  3, short: "Interdit de descendre", text: "Tu n'as plus le droit de descendre jusqu'à la fin du prochain meeting." },
   { num:  4, short: "Répéter son voisin", text: "Répète tout ce que dit le joueur le plus proche de toi jusqu'au prochain meeting." },
   { num:  5, short: "Se déplacer sans bruit", text: "Tu dois te déplacer sans faire aucun bruit jusqu'au prochain meeting." },
   { num:  6, short: "Raconter une blague", text: "Raconte une blague à un autre joueur. S'il rit, il lui est interdit de parler jusqu'au prochain meeting." },
-  { num:  7, short: "La statue du Hublot", text: "Fais la statue devant le Hublot en prenant une drôle de pose pendant 30 secondes. Si quelqu'un te voit, tu dois rester dans cette position jusqu'à ce qu'une autre personne te parle." },
+  { num:  7, short: "La statue du Hublot", text: "Fais la statue devant le Hublot en prenant une drôle de pose pendant 30 secondes. Si quelqu'un te voit, reste dans cette position jusqu'à ce qu'il te parle, une minute au plus." },
   { num:  8, short: "Monter et descendre 2 fois", text: "Monte et descends les escaliers 2 fois de suite avant de pouvoir aller où tu veux." },
-  { num:  9, short: "Marcher à reculons", text: "Tu dois te déplacer en marche arrière jusqu'à la fin du prochain meeting." },
+  { num:  9, short: "Marcher à reculons", text: "Déplace-toi en marche arrière pendant 2 minutes, sauf dans les escaliers." },
   { num: 10, short: "Le talkie-walkie", text: "Tu dois faire semblant de parler dans un talkie-walkie à chaque fois que tu t'adresses à quelqu'un, jusqu'au prochain meeting. N'oublie pas de dire « Terminé » à la fin de chaque phrase." },
   { num: 11, short: "Suivre le plus proche", text: "Suis le joueur le plus proche de toi pendant 10 secondes sans lui expliquer pourquoi." },
-  { num: 12, short: "Prénoms interdits", text: "Interdiction de prononcer le prénom d'un autre joueur. Tu dois inventer un surnom pour chacun jusqu'à la fin de la partie." },
-  { num: 13, short: "Chaussures et applaudissements", text: "Mets tes chaussures dans tes mains et applaudis dès que tu entres dans une pièce, jusqu'à ce que tu reviennes dans la Grande Salle." },
+  { num: 12, short: "Prénoms interdits", text: "Interdiction de prononcer le prénom d'un autre joueur. Invente un surnom pour chacun, jusqu'au prochain meeting." },
+  { num: 13, short: "Applaudir en entrant", text: "Applaudis 3 fois dès que tu entres dans une pièce, jusqu'à ce que tu reviennes dans la Grande Salle." },
   { num: 14, short: "Chuchoter 2 minutes", text: "Pendant 2 minutes tu dois parler uniquement en chuchotant." },
   { num: 15, short: "5 pompes ou une comptine", text: "Fais 5 pompes immédiatement. Si tu ne peux pas, chante une comptine à la place." },
-  { num: 16, short: "« Suspect » à chaque personne", text: "Baisse les bras, marche les jambes écartées et dis « suspect » à chaque personne que tu croises, jusqu'au prochain meeting." },
+  { num: 16, short: "« Suspect » à chaque personne", text: "Baisse les bras, marche les jambes écartées et dis « suspect » à chaque personne que tu croises, pendant 2 minutes." },
 ].map(d => ({ ...d, color: ROOM_FLOOR[MISSIONS_DATA[d.num - 1].room] === 'etage' ? 'red' : 'blue' }));
 
 // Lookups dérivés : utilisés par les cartes, la fiche Quests et le livret.
