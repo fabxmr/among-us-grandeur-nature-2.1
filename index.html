@@ -223,6 +223,7 @@
     <button type="button" class="btn-chunky red print-go" onclick="printCurrent()">Imprimer</button>
   </div>
 
+  <p class="print-scope-note" id="print-scope-note"></p>
   <iframe id="print-frame" class="print-frame-view" title="Aperçu avant impression"></iframe>
 
   <!-- Contenu imprimable : affiché seulement dans l'aperçu -->
@@ -495,6 +496,27 @@
       <input type="checkbox" id="angel-option">
       <span>Avec l'Ange gardien <small>16 joueurs</small></span>
     </label>
+  </div>
+</div>
+
+<!-- Aide-mémoire rapide pendant la partie -->
+<div class="memo-modal" id="memo-modal" role="dialog" aria-modal="true" aria-labelledby="memo-modal-title">
+  <div class="memo-modal-content">
+    <button type="button" class="play-mode-close" onclick="closeMemoModal()">Fermer</button>
+    <h2 class="play-mode-title" id="memo-modal-title">Aide-mémoire MJ</h2>
+    <div id="memo-modal-body"></div>
+  </div>
+</div>
+
+<!-- Boîte de dialogue intégrée (remplace alert / confirm du navigateur) -->
+<div class="app-dialog" id="app-dialog" role="alertdialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-msg">
+  <div class="app-dialog-card blue" id="app-dialog-card">
+    <div class="app-dialog-head" id="app-dialog-title"></div>
+    <div class="app-dialog-msg" id="app-dialog-msg"></div>
+    <div class="app-dialog-actions">
+      <button type="button" class="btn-chunky small" id="app-dialog-cancel">Annuler</button>
+      <button type="button" class="btn-chunky small red" id="app-dialog-ok">Confirmer</button>
+    </div>
   </div>
 </div>
 

@@ -214,7 +214,7 @@ function populateGrids() {
   // role (choix de Fabrice). Impostor en rouge, Crewmate d'une couleur au hasard,
   // les autres dans leur couleur. Le detail est dans le livret (« Qui a quoi »).
   const look = {
-    crewmate: crewmatesData[Math.floor(Math.random() * crewmatesData.length)].color,
+    crewmate: crewmatesData.filter(c => !['Noir', 'Bleu nuit'].includes(c.color.name))[Math.floor(Math.random() * (crewmatesData.length - 2))].color,
     impostor: impostorsData.find(c => c.color.name === 'Écarlate').color,
     sheriff:  sheriffData.color,
     engineer: engineerData.color,
@@ -434,7 +434,7 @@ function getTrackersHTML(mode) {
       ${tool('tool-buzz', ICON_BUZZ, 'Buzz', circles(['buzz-1', 'buzz-2', 'buzz-3']))}
       ${cfg.sheriff ? tool('tool-sheriff', ICON_BULLET, 'Balle du Sheriff', circles(['sheriff'])) : ''}
       ${isAngelGame() ? tool('tool-angel', ICON_HALO, "Bénédiction de l'Ange", circles(['angel'])) : ''}
-      ${sabotageHTML}
+      ${cfg.imp > 1 ? sabotageHTML : ''}
     </div>
   `;
 }
@@ -485,7 +485,7 @@ function renderPlayersPanel() {
 // Toggle vivant <-> elimine pour un joueur, rebuild le panneau, et
 // declenche la verification des deux conditions de fin de partie :
 // parite Impostors (defaite) ou tous Impostors elimines (victoire).
-function togglePlayer(id) {
+async function togglePlayer(id) {
   const mode = getCurrentMode();
   const state = loadPlayersState();
   const key = playerKey(mode, id);
@@ -494,7 +494,10 @@ function togglePlayer(id) {
   // Un clic qui termine la partie se confirme : l'ecran de fin ne propose
   // que "Nouvelle Partie", une erreur ferait tout perdre.
   const ending = getPlayersOutcome(mode, state);
-  if (ending && !confirmGameEnd(ending === 'defeat' ? 'Victoire des Impostors' : 'Victoire des Crewmates')) return;
+  if (ending) {
+    const ok = await confirmGameEnd(ending === 'defeat' ? 'Victoire des Impostors' : 'Victoire des Crewmates', ending === 'defeat' ? 'red' : 'green');
+    if (!ok) return;
+  }
   savePlayersState(state);
   const panel = document.querySelector('#quest-sheet-content .players-panel');
   if (panel) panel.outerHTML = renderPlayersPanel();
@@ -516,8 +519,14 @@ function getPlayersOutcome(mode, state) {
   return null;
 }
 
-function confirmGameEnd(result) {
-  return confirm(`${result}\nTerminer la partie ?`);
+function confirmGameEnd(result, accent = 'green') {
+  return appDialog({
+    title: result,
+    message: 'Terminer la partie ?',
+    accent,
+    okLabel: 'Terminer',
+    cancelLabel: 'Annuler',
+  });
 }
 
 // Etat du sabotage global : 1 declenchement max par partie, 3 missions tirees
@@ -592,6 +601,7 @@ function buildQuestSheet() {
       <h2 class="game-title">Partie en cours</h2>
       <div class="game-actions">
         ${themeToggleHTML()}
+        <button type="button" class="btn-chunky small" onclick="openMemoModal()">Aide</button>
         <button type="button" class="btn-chunky small" onclick="resetCurrentGame()">Recommencer</button>
         <button type="button" class="btn-chunky small" onclick="exitGame()">Quitter</button>
       </div>
@@ -665,8 +675,26 @@ function getCrewMissionTarget(cfg) {
   return 3 * (cfg.crew + (cfg.sheriff ? 1 : 0) + (cfg.engineer ? 1 : 0));
 }
 
-function countCheckedQuestBoxes(content) {
-  return content.querySelectorAll('.quest-checkbox[data-idx].checked').length;
+// Nombre reel de non-Impostors qui possedent chaque mission dans ce mode
+// (2 si un Impostor a cette mission, 3 sinon). Les 3 cases restent affichees
+// au bluff sur toutes les lignes, mais seules les cases Crewmates comptent.
+function getCrewMissionQuotas(mode) {
+  const quotas = {};
+  getCardSet(mode).forEach(c => {
+    if (c.type === 'impostor' || c.type === 'angel') return;
+    c.missions.forEach(m => { quotas[m] = (quotas[m] || 0) + 1; });
+  });
+  return quotas;
+}
+
+function countCheckedQuestBoxes(content, mode = getCurrentMode()) {
+  const quotas = getCrewMissionQuotas(mode);
+  let total = 0;
+  for (const [missionId, maxCrew] of Object.entries(quotas)) {
+    const checked = content.querySelectorAll(`.quest-checkbox[data-mission="${missionId}"].checked`).length;
+    total += Math.min(checked, maxCrew);
+  }
+  return total;
 }
 
 // Met à jour la barre (texte + remplissage) selon les cases joueur cochees.
@@ -721,23 +749,42 @@ function newGame() {
 
 // Declenche le sabotage : decoche 3 cases joueurs au hasard parmi celles du mode
 // courant (en privilegiant 3 missions distinctes), marque le sabotage comme utilise.
-function triggerSabotage() {
+async function triggerSabotage() {
   const mode = getCurrentMode();
   if (getSabotageForMode(mode).used) return;
 
   const cfg = getModeConfig(mode);
-  const state = loadQuestProgress();
+  let state = loadQuestProgress();
   // Seules les missions ayant au moins 1 case joueur cochee sont sabotables :
   // pas de sens de "saboter" une mission a laquelle personne n'a touche.
-  const eligible = MISSIONS_DATA
+  let eligible = MISSIONS_DATA
     .filter(m => m.id <= cfg.missions)
     .map(m => m.id)
     .filter(id => [0, 1, 2].some(idx => state[questCheckKey(mode, id, idx)]));
 
   if (eligible.length === 0) {
-    alert('Aucune mission validée à saboter. Au moins une case joueur doit être cochée.');
+    await appDialog({
+      title: 'Sabotage impossible',
+      message: 'Aucune mission validée à saboter. Au moins une case joueur doit être cochée.',
+      accent: 'orange',
+      okLabel: 'Compris',
+    });
     return;
   }
+  const confirmed = await appDialog({
+    title: 'Déclencher le sabotage ?',
+    message: '3 cases missions vont être effacées au hasard (1 seule fois par partie).',
+    accent: 'red',
+    okLabel: 'Saboter',
+    cancelLabel: 'Annuler',
+  });
+  if (!confirmed || getSabotageForMode(mode).used) return;
+  state = loadQuestProgress();
+  eligible = MISSIONS_DATA
+    .filter(m => m.id <= cfg.missions)
+    .map(m => m.id)
+    .filter(id => [0, 1, 2].some(idx => state[questCheckKey(mode, id, idx)]));
+  if (eligible.length === 0) return;
 
   const affected = new Set();
   let removed = 0;
@@ -789,7 +836,7 @@ function triggerSabotage() {
 function initQuestSheetListeners() {
   const content = document.getElementById('quest-sheet-content');
   if (!content || content._questListenerAttached) return;
-  content.addEventListener('click', (e) => {
+  content.addEventListener('click', async (e) => {
     const box = e.target.closest('.quest-checkbox');
     if (!box || !content.contains(box)) return;
     const mission = box.dataset.mission;
@@ -797,9 +844,16 @@ function initQuestSheetListeners() {
     if (mission == null || idx == null) return;
     // Case qui atteint le total des Crewmates = victoire : on confirme d'abord (cf. togglePlayer)
     if (!box.classList.contains('checked')) {
-      const target = getCrewMissionTarget(getModeConfig(getCurrentMode()));
-      const done = countCheckedQuestBoxes(content);
-      if (done + 1 === target && !isEndedForMode(VICTORY_KEY, getCurrentMode()) && !confirmGameEnd('Victoire des Crewmates')) return;
+      const mode = getCurrentMode();
+      const target = getCrewMissionTarget(getModeConfig(mode));
+      const quotas = getCrewMissionQuotas(mode);
+      const checkedOnMission = content.querySelectorAll(`.quest-checkbox[data-mission="${mission}"].checked`).length;
+      const countsForCrew = checkedOnMission < (quotas[mission] || 0);
+      const done = countCheckedQuestBoxes(content, mode);
+      if (countsForCrew && done + 1 === target && !isEndedForMode(VICTORY_KEY, mode)) {
+        const ok = await confirmGameEnd('Victoire des Crewmates', 'green');
+        if (!ok || !box.isConnected || box.classList.contains('checked')) return;
+      }
     }
     box.classList.toggle('checked');
     const state = loadQuestProgress();
@@ -870,11 +924,23 @@ const PRINT_SUBTABS = {
 };
 let currentPrintSubtab = 'tab-print';
 
+function updatePrintScopeUI() {
+  const mode = getCurrentMode();
+  const cartesBtn = document.querySelector('.subtab-btn[data-target="tab-print"]');
+  if (cartesBtn) cartesBtn.textContent = `Cartes (${mode} j)`;
+  const note = document.getElementById('print-scope-note');
+  if (!note) return;
+  note.textContent = currentPrintSubtab === 'tab-print'
+    ? `Jeu de cartes pour ${mode} joueurs — changez le mode (8 / 12 / 16) en haut à droite pour imprimer un autre paquet.`
+    : 'Document commun aux modes 8, 12 et 16 joueurs (identique quel que soit le mode sélectionné).';
+}
+
 // Recharge l'apercu (iframe) pour le sous-onglet et le mode courants
 function refreshPrintPreview() {
   const frame = document.getElementById('print-frame');
   if (!frame) return;
   document.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.target === currentPrintSubtab));
+  updatePrintScopeUI();
   const src = `./?apercu=${currentPrintSubtab}&mode=${getCurrentMode()}`;
   if (frame.dataset.src === src) return;
   frame.dataset.src = src;
@@ -895,7 +961,7 @@ function fitPrintFrame() {
 function printCurrent() {
   const frame = document.getElementById('print-frame');
   const fn = PRINT_SUBTABS[currentPrintSubtab];
-  try { frame.contentWindow[fn](); } catch { alert("L'aperçu n'est pas encore prêt. Réessayez dans un instant."); }
+  try { frame.contentWindow[fn](); } catch { appDialog({ title: 'Aperçu en chargement', message: "L'aperçu n'est pas encore prêt. Réessayez dans un instant.", accent: 'blue', okLabel: 'Compris' }); }
 }
 
 // Sélection du mode de jeu depuis la page d'accueil
@@ -1417,10 +1483,88 @@ function setQuestsTitle(text) {
 // Reinitialise toute la partie en cours sans quitter le mode in-game.
 // Memes effets que newGame mais avec confirmation parce que destructif
 // alors que la partie peut etre en cours.
-function resetCurrentGame() {
-  if (!confirm('Recommencer la partie ?\nTout repart à zéro.')) return;
+async function resetCurrentGame() {
+  const ok = await appDialog({
+    title: 'Recommencer la partie ?',
+    message: "Les missions, l'équipage, les outils et le minuteur repartent à zéro.",
+    accent: 'red',
+    okLabel: 'Recommencer',
+    cancelLabel: 'Annuler',
+  });
+  if (!ok) return;
   newGame();
 }
+
+// ── Boîte de dialogue intégrée (remplace alert / confirm du navigateur) ──
+let _dialogResolve = null;
+function appDialog({ title = 'Among Us', message = '', accent = 'blue', okLabel = 'OK', cancelLabel = null } = {}) {
+  const overlay = document.getElementById('app-dialog');
+  const card    = document.getElementById('app-dialog-card');
+  const titleEl = document.getElementById('app-dialog-title');
+  const msgEl   = document.getElementById('app-dialog-msg');
+  const okBtn   = document.getElementById('app-dialog-ok');
+  const cancelBtn = document.getElementById('app-dialog-cancel');
+  if (!overlay || !card) return Promise.resolve(false);
+  if (_dialogResolve) { const prev = _dialogResolve; _dialogResolve = null; prev(false); }
+
+  card.className = 'app-dialog-card ' + accent;
+  titleEl.textContent = title;
+  msgEl.textContent = message;
+  okBtn.textContent = okLabel;
+  okBtn.className = 'btn-chunky small ' + accent;
+  if (cancelLabel) {
+    cancelBtn.textContent = cancelLabel;
+    cancelBtn.style.display = '';
+  } else {
+    cancelBtn.style.display = 'none';
+  }
+  overlay.classList.add('open');
+  okBtn.focus();
+
+  return new Promise(resolve => {
+    _dialogResolve = resolve;
+  });
+}
+function closeAppDialog(result) {
+  const overlay = document.getElementById('app-dialog');
+  if (overlay) overlay.classList.remove('open');
+  if (_dialogResolve) {
+    const fn = _dialogResolve;
+    _dialogResolve = null;
+    fn(!!result);
+  }
+}
+document.getElementById('app-dialog-ok')?.addEventListener('click', () => closeAppDialog(true));
+document.getElementById('app-dialog-cancel')?.addEventListener('click', () => closeAppDialog(false));
+document.getElementById('app-dialog')?.addEventListener('click', e => {
+  if (e.target.id === 'app-dialog') closeAppDialog(false);
+});
+
+// ── Modale Aide-mémoire rapide pendant la partie (sans quitter) ──
+function openMemoModal() {
+  const modal = document.getElementById('memo-modal');
+  const body = document.getElementById('memo-modal-body');
+  const src = document.querySelector('#tab-rules .rules-list.cyan');
+  if (!modal || !body || !src) return;
+  const clone = src.cloneNode(true);
+  if (getCurrentMode() !== ANGEL_MODE) clone.querySelectorAll('.only-16').forEach(e => e.remove());
+  body.replaceChildren(clone);
+  modal.style.display = 'flex';
+}
+function closeMemoModal() {
+  const modal = document.getElementById('memo-modal');
+  if (modal) modal.style.display = 'none';
+}
+document.addEventListener('click', e => {
+  const modal = document.getElementById('memo-modal');
+  if (modal && e.target === modal) closeMemoModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (_dialogResolve) { closeAppDialog(false); return; }
+    closeMemoModal();
+  }
+});
 // Alarme de fin du minuteur (Web Audio, sans fichier) : deux tons alternes
 // pendant 3 secondes, plus fort que les 3 petits bips d'avant (demande de
 // Fabrice). Le son est « deverrouille » au lancement du minuteur, qui est un

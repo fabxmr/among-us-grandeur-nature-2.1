@@ -780,3 +780,72 @@ body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
 @media (prefers-reduced-motion: reduce) {
   .card.style-c .card-inner, .quest-progress-bar-fill { transition: none; }
 }
+
+/* ── Règles : Présentation des rôles & Règles spéciales en pleine largeur ── */
+#tab-rules .rules-section:first-child,
+#tab-rules .rules-section:last-child { grid-column: 1 / -1; }
+#tab-rules .rules-roles-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+#tab-rules .rules-role-card.angel { grid-column: 1 / -1; }
+
+/* Contraste du titre court sur les cartes Défis en mode sombre */
+[data-theme="dark"] .defi-ft { color: #b9c8e3; }
+
+/* Note discrète dans Impressions pour les documents communs aux 3 modes */
+.print-scope-note {
+  margin: -8px 0 14px; font-size: 14px; font-weight: 700; color: var(--muted);
+}
+
+/* Aide-mémoire rapide pendant la partie (modale) */
+.memo-modal {
+  position: fixed; inset: 0; z-index: 950;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(10, 14, 26, .66);
+}
+.memo-modal-content {
+  position: relative; width: min(640px, 100%); max-height: 86vh; overflow-y: auto;
+  padding: 24px 24px 20px;
+  background: var(--card); color: var(--text);
+  border: 5px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink);
+}
+.memo-modal-content .play-mode-title { margin-bottom: 14px; }
+.memo-modal-content .rules-list li { font-size: 15.5px; padding: 8px 0 8px 24px; }
+
+/* Boîtes de dialogue intégrées (remplacent alert / confirm natifs du navigateur) */
+.app-dialog {
+  position: fixed; inset: 0; z-index: 1100;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(10, 14, 26, .7);
+}
+.app-dialog.open { display: flex; }
+.app-dialog-card {
+  width: min(460px, 100%); overflow: hidden; text-align: center;
+  background: var(--card); color: var(--text);
+  border: 5px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink);
+  animation: app-dialog-pop .16s ease-out;
+}
+@keyframes app-dialog-pop {
+  from { opacity: 0; transform: scale(.94) translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.app-dialog-head {
+  padding: 16px 20px; border-bottom: 5px solid var(--ink);
+  color: #fff; text-shadow: var(--ol);
+  font: 700 24px/1.15 'Fredoka', sans-serif; letter-spacing: .02em;
+}
+.app-dialog-card.red    .app-dialog-head { background: var(--red); }
+.app-dialog-card.green  .app-dialog-head { background: var(--green); }
+.app-dialog-card.blue   .app-dialog-head { background: var(--R); }
+.app-dialog-card.orange .app-dialog-head { background: var(--orange); }
+.app-dialog-card.purple .app-dialog-head { background: var(--purple); }
+.app-dialog-msg {
+  padding: 20px 24px 6px;
+  font: 700 17px/1.45 'Nunito', sans-serif; color: var(--text);
+}
+.app-dialog-actions {
+  display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+  padding: 18px 22px 22px;
+}
+.app-dialog-actions .btn-chunky { min-width: 140px; }
+.btn-chunky.green  { background: var(--green);  color: #fff; text-shadow: var(--ol-sm); }
+.btn-chunky.blue   { background: var(--R);      color: #fff; text-shadow: var(--ol-sm); }
+.btn-chunky.orange { background: var(--orange); color: #fff; text-shadow: var(--ol-sm); }
