@@ -1814,8 +1814,8 @@ function buildLivret() {
   // 5) Qui a quoi : 8 et 12 joueurs (p. 10), puis 16 joueurs (p. 11)
   const buildWhoTable = (m, cls = '') => {
     const cards = getCardSet(m).slice().sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
-    const optNote = type => type === 'angel' ? '<small>option, à la place de Gris</small>'
-                          : type === 'vampire' ? '<small>option, à la place d\'Écarlate</small>' : '';
+    const optNote = type => type === 'angel' ? '<small>Remplace Gris</small>'
+                          : type === 'vampire' ? '<small>Remplace Écarlate</small>' : '';
     const rows = cards.map(c => `<tr>
         <td><span class="who-color"><i style="background:${c.color.hex}"></i>${c.color.name}</span></td>
         <td><span class="role-pill ${c.type}">${ROLE_LABEL[c.type]}</span>${optNote(c.type)}</td>
