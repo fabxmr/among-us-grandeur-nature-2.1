@@ -1757,12 +1757,12 @@ function buildLivret() {
     </div>`;
   }).join('');
   const steps = [
-    'Imprimer les cartes du mode choisi (8, 12 ou 16 joueurs), les 16 défis et les pancartes, puis les plastifier.',
+    'Préparer le matériel du mode choisi : paquet de cartes (repère 8, 12 ou 16), défis et pancartes.',
     'Accrocher les défis du mode dans leur salle : N°01 à 08 (8 j), N°01 à 12 (12 j) ou N°01 à 16 (16 j) — voir le Plan des missions.',
-    'Poser une pancarte LIBRE sur la porte de chaque pièce (dès 12 joueurs).',
+    'Poser une pancarte LIBRE sur la porte de chaque pièce, sauf la Grande Salle (dès 12 joueurs).',
     'Préparer la tablette : Jouer, choisir 8, 12 ou 16 joueurs (et les options 16 j si besoin). La poser dans la Grande Salle.',
     'Réunir les joueurs et rappeler les règles.',
-    'Distribuer les cartes du mode face cachée : chacun lit son rôle en secret.',
+    'Distribuer les cartes du mode face cachée : chacun lit son rôle en secret et garde sa carte dans sa poche.',
     'Tout le monde ferme les yeux ; les Impostors (et le Vampire) les ouvrent et se reconnaissent (dès 12 joueurs).',
     'Lancer le minuteur : la partie commence.',
   ];
@@ -1784,7 +1784,7 @@ function buildLivret() {
     ['Meeting et vote', "Le maître du jeu anime le débat puis le vote. Majorité simple ; en cas d'égalité ou si les SKIP l'emportent, personne n'est éliminé."],
     ['Éliminations', 'Toucher le joueur éliminé sur la tablette (Équipage). Si cela termine la partie, la tablette demande confirmation.'],
     ['Buzz', '3 par partie, un par joueur. Cocher un rond Buzz à chaque fois.'],
-    ['Sheriff (12 & 16 j)', 'Quand il tire, cocher la balle du Sheriff.'],
+    ['Sheriff (12 & 16 j)', "Quand il élimine un Impostor ou le Vampire, cocher la balle. S'il vise un Crewmate, le rôle (et la balle) passe à la victime."],
     ['Sabotage (12 & 16 j)', "Une fois par partie, jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
     ['Ange gardien (16 j)', "Option. Noter le joueur béni. Au vote suivant, s'il est le plus voté : annoncer « Protégé par l'Ange » et cocher la bénédiction."],
     ['Vampire (16 j)', "Option (remplace Écarlate). Peut éliminer jusqu'à 2 joueurs entre chaque meeting (1 max pour les autres Impostors). Compte comme un Impostor."],
@@ -1808,7 +1808,7 @@ function buildLivret() {
     </div>`;
   };
   add('Installation', 'Plan des missions', `
-    <p class="plan-legend">N°01 à 08 : <strong>tous modes</strong> · <span class="plan-mode m12">12+</span> N°09 à 12 : dès 12 joueurs · <span class="plan-mode m16">16</span> N°13 à 16 : 16 joueurs</p>
+    <p class="plan-legend">N°01 à 08 : <strong>8 joueurs</strong> · <span class="plan-mode m12">12+</span> N°01 à 12 : <strong>12 joueurs</strong> · <span class="plan-mode m16">16</span> N°01 à 16 : <strong>16 joueurs</strong></p>
     <div class="plan">${floorBlock('etage', 'Étage')}${floorBlock('rdc', 'Rez-de-chaussée')}</div>`);
 
   // 5) Qui a quoi : 8 et 12 joueurs (p. 10), puis 16 joueurs (p. 11)
@@ -1873,7 +1873,7 @@ function buildLivret() {
   if (vampireTitle) vampireTitle.innerHTML = 'VAMPIRE <span class="role-mode-tag">option 16 j</span>';
   const angelRole = container.querySelector('#livret-rules-page-1 .rules-role-card.angel .rules-role-text');
   if (angelRole) {
-    angelRole.innerHTML = `Option à 16 joueurs (Blanc remplace Gris). L'<span class="kw-purple">ANGE</span> est un Crewmate. À sa mort, il protège discrètement un joueur au <strong>prochain vote</strong> (« Protégé par l'Ange »). <em>Une seule fois</em> par partie.`;
+    angelRole.innerHTML = `Remplace la carte Gris (avec ses missions). L'<span class="kw-purple">ANGE</span> est un Crewmate. À sa mort, il protège discrètement un joueur au <strong>prochain vote</strong> (« Protégé par l'Ange »). <em>Une seule fois</em> par partie.`;
   }
   distribute('livret-rules-page-2', [2, 3]);
   distribute('livret-rules-page-3', [5, 6]);

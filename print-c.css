@@ -425,6 +425,7 @@ body:not(.mode-16) .only-16 { display: none !important; }
 /* Règles spéciales */
 .livret-page .sabotage-container { display: flex; flex-direction: column; gap: 5mm; }
 .sabotage-card { border: .8mm solid var(--ink); border-radius: 4mm; padding: 3mm 4mm; }
+.sabotage-card-head { display: flex; align-items: center; gap: 2mm; }
 .sabotage-card .tag {
   display: inline-block; padding: .6mm 2.5mm; border: .6mm solid var(--ink); border-radius: 2mm;
   color: #fff; text-shadow: var(--ol-sm); font: 700 9pt 'Fredoka', sans-serif; letter-spacing: .08em;

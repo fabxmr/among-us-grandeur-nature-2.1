@@ -527,6 +527,8 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 /* Règles spéciales (Fantôme, Ingénieur, Ange gardien) */
 .sabotage-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .sabotage-container .sabotage-card { border: 3px solid var(--ink); border-radius: 14px; background: var(--box); padding: 12px 14px; }
+.sabotage-card-head { display: flex; align-items: center; gap: 8px; }
+.sabotage-card-head .role-mode-tag { display: none; }
 .sabotage-container .tag {
   display: inline-block; padding: 3px 10px;
   border: 3px solid var(--ink); border-radius: 9px;
