@@ -167,9 +167,9 @@ function getRoleExplanation(type) {
     case 'crewmate':
       return `Doit terminer toutes les <strong>missions</strong> dans le temps imparti, ou démasquer tous les Impostors.`;
     case 'impostor':
-      return `Doit <strong>éliminer</strong> tous les joueurs sans se faire repérer en touchant leur épaule (<strong>1 kill max</strong> entre chaque meeting). Gagne aussi si le minuteur arrive à zéro. Fait semblant de faire ses missions, sans jamais les cocher.`;
+      return `Doit <strong>éliminer</strong> tous les joueurs sans se faire repérer en touchant leur épaule (<strong>1 kill max</strong> entre chaque meeting). Gagne aussi si le minuteur arrive à zéro. Peut cocher ses missions au bluff sur la tablette (non comptabilisé).`;
     case 'vampire':
-      return `Impostor spécial (option 16 j). Peut éliminer jusqu'à <strong>2 joueurs</strong> entre chaque meeting, contre 1 pour un Impostor classique. Fait semblant de faire ses missions, sans jamais les cocher.`;
+      return `Impostor spécial (option 16 j). Peut éliminer jusqu'à <strong>2 joueurs</strong> entre chaque meeting, contre 1 pour un Impostor classique. Peut cocher ses missions au bluff sur la tablette (non comptabilisé).`;
     case 'sheriff':
       return `Possède un <strong>fusil avec une seule balle</strong>. Au moindre soupçon il peut l'utiliser.`;
     case 'engineer':
@@ -1779,7 +1779,7 @@ function buildLivret() {
 
   // 3) Pendant la partie : le role du maitre du jeu
   const during = [
-    ['Missions', 'Les joueurs cochent eux-mêmes leurs missions sur la tablette. Les Impostors font semblant, sans cocher.'],
+    ['Missions', 'Les joueurs cochent eux-mêmes leurs missions sur la tablette. Les Impostors peuvent cocher au bluff : seules les missions des Crewmates comptent.'],
     ['Report', 'Un joueur découvre un mort et crie REPORT : tout le monde rejoint la salle de Meeting.'],
     ['Meeting et vote', "Le maître du jeu anime le débat puis le vote. Majorité simple ; en cas d'égalité ou si les SKIP l'emportent, personne n'est éliminé."],
     ['Éliminations', 'Toucher le joueur éliminé sur la tablette (Équipage). Si cela termine la partie, la tablette demande confirmation.'],
