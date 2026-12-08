@@ -446,15 +446,26 @@ function pulseSVG(dead, i) {
   return `<svg class="pulse" viewBox="0 0 58 26" aria-hidden="true"><path d="M2 14 H${x} L${x + 4} 14 L${x + 8} 3 L${x + 13} 23 L${x + 17} 9 L${x + 20} 14 H56"/></svg>`;
 }
 
-// Panneau « Equipage » : un encart par joueur (personnage, couleur, pouls).
-// L'ecran est visible des joueurs : aucun role ne doit s'y lire. Personnages
-// tous identiques (sans accessoire) et tries par nom de couleur, pour que leur
-// position ne trahisse pas non plus le role.
+// Panneau « Equipage » : un encart par joueur (personnage, nom, pouls).
+// Les roles speciaux uniques (Sheriff, Ingenieur, Ange gardien) affichent
+// directement leur nom et leur accessoire (chapeau, casque, ailes/aureole) pour
+// eviter toute confusion de couleur (ex. Acier / Bleu). Crewmates et Impostors
+// gardent uniquement leur couleur et un personnage neutre.
+const SPECIAL_PLAYER_LABEL = {
+  sheriff:  'Sheriff',
+  engineer: 'Ingénieur',
+  angel:    'Ange gardien',
+};
 function renderPlayersPanel() {
   const mode = getCurrentMode();
   const state = loadPlayersState();
   const roster = getCurrentRoster()
-    .sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
+    .map(p => ({
+      ...p,
+      label: SPECIAL_PLAYER_LABEL[p.type] || p.color.name,
+      spriteRole: SPECIAL_PLAYER_LABEL[p.type] ? p.type : 'crewmate',
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
   const total = roster.length;
   const alive = roster.filter(p => !state[playerKey(mode, p.id)]).length;
   const slots = roster.map((p, i) => {
@@ -462,10 +473,10 @@ function renderPlayersPanel() {
     return `<button type="button"
         class="player-card${dead ? ' dead' : ''}"
         onclick="togglePlayer('${p.id}')"
-        aria-label="${p.color.name}${dead ? ', éliminé' : ', toucher pour éliminer'}">
-      <span class="player-card-svg">${crewSVGc(p.color.hex, 'crewmate', 6)}</span>
+        aria-label="${p.label}${dead ? ', éliminé' : ', toucher pour éliminer'}">
+      <span class="player-card-svg">${crewSVGc(p.color.hex, p.spriteRole, 6)}</span>
       <span class="player-card-text">
-        <span class="player-card-name">${p.color.name}</span>
+        <span class="player-card-name">${p.label}</span>
         ${dead ? '<span class="player-card-state">Éliminé</span>' : ''}
       </span>
       ${pulseSVG(dead, i)}
