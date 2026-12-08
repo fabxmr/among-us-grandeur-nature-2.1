@@ -290,8 +290,7 @@
           <div class="rules-role-card impostor">
             <div class="rules-role-title">IMPOSTOR</div>
             <div class="rules-role-text">
-              Les <span class="kw-red">IMPOSTORS</span> doivent éliminer tous les joueurs sans se faire repérer.
-              Pour éliminer, il suffit de <strong>toucher l'épaule</strong> du joueur cible.
+              Les <span class="kw-red">IMPOSTORS</span> doivent éliminer tous les joueurs sans se faire repérer en <strong>touchant l'épaule</strong> (<strong>1 élimination max</strong> entre chaque meeting).
               Ils gagnent aussi si la limite de temps est dépassée.
             </div>
           </div>
@@ -304,7 +303,7 @@
             </div>
             <ul class="rules-list yellow">
               <li>S'il élimine un <span class="kw-green">CREWMATE</span> : le Sheriff meurt à sa place, et le Crewmate visé devient Sheriff.</li>
-              <li>S'il tue un <span class="kw-red">IMPOSTOR</span> : le Sheriff reste en vie mais ne peut plus tirer.</li>
+              <li>S'il tue un <span class="kw-red">IMPOSTOR</span> (ou le <span class="kw-vampire">VAMPIRE</span>) : le Sheriff reste en vie mais ne peut plus tirer.</li>
             </ul>
           </div>
 
@@ -319,6 +318,13 @@
             <div class="rules-role-title">ANGE GARDIEN</div>
             <div class="rules-role-text">
               Option à 16 joueurs, à la place de la carte Gris. En mourant, l'<span class="kw-purple">ANGE</span> bénit un joueur, protégé au prochain vote. Détails dans <strong>Règles spéciales</strong>.
+            </div>
+          </div>
+
+          <div class="rules-role-card vampire only-16">
+            <div class="rules-role-title">VAMPIRE</div>
+            <div class="rules-role-text">
+              Option à 16 joueurs, à la place de la carte Écarlate. Le <span class="kw-vampire">VAMPIRE</span> est un Impostor qui peut éliminer jusqu'à <strong>2 joueurs</strong> entre chaque meeting (contre 1 pour un Impostor classique).
             </div>
           </div>
 
@@ -434,7 +440,7 @@
       <div class="rules-section-body">
         <p class="rules-note">Réponses rapides aux questions des joueurs pendant la partie.</p>
         <ul class="rules-list cyan">
-          <li><strong>Kill :</strong> toucher l'épaule. Le mort reste sur place, carte face visible, jusqu'à ce qu'on le trouve.</li>
+          <li><strong>Kill :</strong> toucher l'épaule (1 max par Impostor entre deux meetings). Le mort reste sur place, carte face visible, jusqu'à ce qu'on le trouve.</li>
           <li><strong>Sheriff :</strong> 1 balle. Tue un Crewmate : meurt à sa place. Tue un Impostor : désarmé.</li>
           <li><strong>Pièce sabotée :</strong> pancarte rouge, 3 min d'interdiction. Seul l'Ingénieur peut entrer (10 s pour réparer).</li>
           <li><strong>Missions :</strong> les Impostors ne cochent pas. Victoire quand les cases des Crewmates sont cochées.</li>
@@ -442,6 +448,7 @@
           <li><strong>Buzz :</strong> 3 max par partie, 1 par joueur. Déclenche un Meeting sans mort.</li>
           <li><strong>Fantôme :</strong> après le vote, il peut se déplacer et continuer ses défis, sans parler ni voter. Un Impostor fantôme peut saboter.</li>
           <li class="only-16"><strong>Ange gardien :</strong> à sa mort, il protège un joueur au prochain vote, une seule fois.</li>
+          <li class="only-16"><strong>Vampire :</strong> option 16 j (remplace Écarlate). Peut faire jusqu'à 2 kills entre deux meetings.</li>
         </ul>
       </div>
     </div>
@@ -492,10 +499,16 @@
     <button type="button" class="play-mode-close" onclick="closePlayModal()">Fermer</button>
     <h2 class="play-mode-title">Nombre de joueurs</h2>
     <div class="play-mode-options" id="play-mode-options"><!-- rendu par renderModeButtons() --></div>
-    <label class="angel-option">
-      <input type="checkbox" id="angel-option">
-      <span>Avec l'Ange gardien <small>16 joueurs</small></span>
-    </label>
+    <div class="play-options">
+      <label class="angel-option">
+        <input type="checkbox" id="angel-option">
+        <span>Avec l'Ange gardien <small>16 joueurs</small></span>
+      </label>
+      <label class="angel-option vampire-option">
+        <input type="checkbox" id="vampire-option">
+        <span>Avec le Vampire <small>16 joueurs</small></span>
+      </label>
+    </div>
   </div>
 </div>
 

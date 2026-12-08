@@ -26,6 +26,7 @@
   --yellow: #ffcf3a;
   --cyan: #39c6e0;
   --lilac: #a98bff;
+  --vampire: #8f225c;
   --orange: #ff9b3d;
   --purple: #9b6bff;
   --pink: #ff6fb5;
@@ -35,7 +36,7 @@
   --flat: #e0303f;
 
   --kw-red: #d62f3e;  --kw-green: #1f9e37; --kw-blue: #2a6fe0; --kw-yellow: #a77a00;
-  --kw-cyan: #0f8aa3; --kw-orange: #d9730d; --kw-purple: #7a4fe0; --kw-pink: #d6407f;
+  --kw-cyan: #0f8aa3; --kw-orange: #d9730d; --kw-purple: #7a4fe0; --kw-pink: #d6407f; --kw-vampire: #8f225c;
 
   --sky: linear-gradient(#162447 0%, #1f3a6e 58%, #2b4d8a 100%);
   --ground: #8fa3bf;
@@ -70,7 +71,7 @@
   --flat: #ff4d5e;
 
   --kw-red: #ff6b78;  --kw-green: #5fe36f; --kw-blue: #7fb2ff; --kw-yellow: #ffd84d;
-  --kw-cyan: #5fd8ef; --kw-orange: #ffad5c; --kw-purple: #b89cff; --kw-pink: #ff8cc3;
+  --kw-cyan: #5fd8ef; --kw-orange: #ffad5c; --kw-purple: #b89cff; --kw-pink: #ff8cc3; --kw-vampire: #ee7ebc;
 
   --sky: linear-gradient(#05070f 0%, #0d1530 60%, #17234a 100%);
   --ground: #2a3552;
@@ -344,6 +345,7 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 .card.style-c.sheriff  { --tint: #ffcf3a33; }
 .card.style-c.engineer { --tint: #39c6e02b; }
 .card.style-c.angel    { --tint: #a98bff2b; }
+.card.style-c.vampire  { --tint: #8f225c28; }
 .card.style-c .card-inner {
   position: relative; width: 100%; height: 100%;
   transition: transform .5s; transform-style: preserve-3d;
@@ -369,6 +371,7 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 .card.sheriff  .card-band, .card.sheriff  .card-explain-title { background: var(--yellow); }
 .card.engineer .card-band, .card.engineer .card-explain-title { background: var(--cyan); }
 .card.angel    .card-band, .card.angel    .card-explain-title { background: var(--lilac); }
+.card.vampire  .card-band, .card.vampire  .card-explain-title { background: var(--vampire); }
 .card-art { flex: 1; position: relative; display: grid; place-items: center; min-height: 0; }
 .card-art::before {
   content: ''; position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%;
@@ -377,6 +380,7 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 .card-art svg { position: relative; width: 50%; display: block; }
 .card.sheriff .card-art svg, .card.engineer .card-art svg { width: 52%; }
 .card.angel .card-art svg { width: 60%; }
+.card.vampire .card-art svg { width: 64%; }
 .card-foot { padding: 0 6cqw 6cqw; }
 .card-name {
   display: flex; align-items: center; gap: 3cqw;
@@ -498,6 +502,7 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 .kw-orange { color: var(--kw-orange); font-weight: 800; }
 .kw-purple { color: var(--kw-purple); font-weight: 800; }
 .kw-pink { color: var(--kw-pink); font-weight: 800; }
+.kw-vampire { color: var(--kw-vampire); font-weight: 800; }
 
 .rules-roles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .rules-role-card { border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--box); }
@@ -510,6 +515,7 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 .rules-role-card.sheriff  .rules-role-title { background: var(--yellow); }
 .rules-role-card.engineer .rules-role-title { background: var(--cyan); }
 .rules-role-card.angel    .rules-role-title { background: var(--lilac); }
+.rules-role-card.vampire  .rules-role-title { background: var(--vampire); }
 .rules-role-text { padding: 8px 12px; font-size: 15px; }
 .rules-role-card .rules-list { padding: 0 12px 6px; font-size: 15px; }
 .rules-win-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -768,8 +774,10 @@ body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
   margin-top: 6px; padding: 1px 9px; border-radius: 8px;
   background: #ffffffe6; color: #141a26; font: 800 13px 'Nunito', sans-serif;
 }
-.angel-option { display: flex; align-items: center; gap: 10px; margin-top: 20px; font: 700 16px 'Nunito', sans-serif; cursor: pointer; }
+.play-options { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.angel-option { display: flex; align-items: center; gap: 10px; font: 700 16px 'Nunito', sans-serif; cursor: pointer; }
 .angel-option input { width: 24px; height: 24px; accent-color: var(--lilac); }
+.vampire-option input { accent-color: var(--vampire); }
 .angel-option small { margin-left: 4px; color: var(--muted); font-weight: 800; }
 @media (max-width: 440px) {
   .play-mode-options { grid-template-columns: 1fr; }
@@ -784,8 +792,7 @@ body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
 /* ── Règles : Présentation des rôles & Règles spéciales en pleine largeur ── */
 #tab-rules .rules-section:first-child,
 #tab-rules .rules-section:last-child { grid-column: 1 / -1; }
-#tab-rules .rules-roles-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-#tab-rules .rules-role-card.angel { grid-column: 1 / -1; }
+#tab-rules .rules-roles-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 
 /* Contraste du titre court sur les cartes Défis en mode sombre */
 [data-theme="dark"] .defi-ft { color: #b9c8e3; }

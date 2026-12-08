@@ -19,6 +19,7 @@
   --yellow: #ffcf3a;
   --cyan: #39c6e0;
   --lilac: #a98bff;
+  --vampire: #8f225c;
   --orange: #ff9b3d;
   --purple: #9b6bff;
   --pink: #ff6fb5;
@@ -61,6 +62,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .card.style-c.sheriff  { --tint: #ffcf3a33; }
 .card.style-c.engineer { --tint: #39c6e02b; }
 .card.style-c.angel    { --tint: #a98bff2b; }
+.card.style-c.vampire  { --tint: #8f225c28; }
 .card.style-c .card-inner { width: 100%; height: 100%; }
 .card.style-c .card-explain { display: none; }
 .card.style-c .card-front {
@@ -80,11 +82,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .card.sheriff  .card-band { background: var(--yellow); }
 .card.engineer .card-band { background: var(--cyan); }
 .card.angel    .card-band { background: var(--lilac); }
+.card.vampire  .card-band { background: var(--vampire); }
 .card-art { flex: 1; position: relative; display: grid; place-items: center; min-height: 0; }
 .card-art::before { content: ''; position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--tint); }
 .card-art svg { position: relative; width: 50%; display: block; }
 .card.sheriff .card-art svg, .card.engineer .card-art svg { width: 52%; }
 .card.angel .card-art svg { width: 60%; }
+.card.vampire .card-art svg { width: 64%; }
 .card-foot { padding: 0 6cqw 6cqw; }
 .card-name { display: flex; align-items: center; gap: 3cqw; font: 700 7cqw 'Fredoka', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 .card-name i { flex: none; width: 6.5cqw; height: 6.5cqw; border-radius: 50%; border: .7mm solid var(--ink); }
@@ -320,6 +324,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .role-pill.sheriff  { background: var(--yellow); }
 .role-pill.engineer { background: var(--cyan); }
 .role-pill.angel    { background: var(--lilac); }
+.role-pill.vampire  { background: var(--vampire); }
 
 /* Au dos : l'aide-mémoire, en grand */
 .livret-page.livret-back-cover { display: block; background: #fff; }
@@ -389,6 +394,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .kw-orange { color: #d9730d; font-weight: 800; }
 .kw-purple { color: #7a4fe0; font-weight: 800; }
 .kw-pink { color: #d6407f; font-weight: 800; }
+.kw-vampire { color: #8f225c; font-weight: 800; }
 .rules-subhead.orange { color: #d9730d; }
 .rules-subhead.blue { color: #2a6fe0; }
 /* Dans le livret, pas de cadre dans un cadre (demande de Fabrice) : les rôles et les
@@ -404,6 +410,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .rules-role-card.sheriff  .rules-role-title { color: #a77a00; }
 .rules-role-card.engineer .rules-role-title { color: #0f8aa3; }
 .rules-role-card.angel    .rules-role-title { color: #7a4fe0; }
+.rules-role-card.vampire  .rules-role-title { color: #8f225c; }
 .rules-role-text, .rules-role-card .rules-list { padding-top: 1mm; font-size: 9.5pt; }
 .rules-win-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 7mm; }
 .rules-win-card h4 { font: 700 11pt 'Fredoka', sans-serif; }
@@ -455,9 +462,7 @@ body:not(.mode-16) .only-16 { display: none !important; }
   .print-page-label { display: none !important; }
 }
 
-/* Ange gardien (16 joueurs) : pas de page à lui, il est présenté avec les autres
-   rôles, sur toute la largeur, sous le Sheriff et l'Ingénieur */
-.livret-page .rules-role-card.angel { grid-column: 1 / -1; }
+/* Dans le livret, Ange gardien et Vampire forment la 3e paire de rôles (2 colonnes) */
 
 /* ── Versos : aucun contour (règle reprise de l'ancien style néon) ──────────────────
    Le recto et le verso ne tombent jamais exactement l'un sur l'autre à

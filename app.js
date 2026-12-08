@@ -36,6 +36,14 @@ const angelData = { color: { name: 'Blanc', hex: '#F4F6FB' } };
 const ANGEL_REPLACES = 4;   // rang du Crewmate Gris dans crewmatesData
 const ANGEL_MODE = 16;
 
+// Vampire (option a 16 joueurs) : il remplace la carte de l'Impostor Ecarlate
+// et garde ses missions, en couleur Pourpre. Peut eliminer jusqu'a 2 joueurs
+// entre chaque meeting (contre 1 pour un Impostor classique).
+const vampireData = { color: { name: 'Pourpre', hex: '#7E1E54' } };
+const VAMPIRE_REPLACES = 2;   // rang d'Ecarlate dans impostorsData
+const VAMPIRE_MODE = 16;
+const isImpostorRole = type => type === 'impostor' || type === 'vampire';
+
 // Missions de chaque carte, par mode, dans l'ordre de distribution des cartes :
 // Crewmates, puis Impostors, puis Sheriff, puis Ingenieur (cf. populateGrids).
 // Tables calculees le 2026-11-03 (avec Fabrice) pour respecter, dans chaque mode :
@@ -93,7 +101,7 @@ const INK = '#141a26';
 const pad2 = n => String(n).padStart(2, '0');
 
 // Personnage du style C : a plat, contour epais (silhouette du jeu).
-// role = crewmate | impostor (sans accessoire) | sheriff | engineer | angel
+// role = crewmate | impostor (sans accessoire) | vampire | sheriff | engineer | angel
 // Pas de clipPath : le livret recopie les cartes, et un clipPath recopie
 // pointerait vers l'original masque (l'ombre debordait alors en rectangle).
 function crewSVGc(hex, role = 'crewmate', stroke = 5) {
@@ -124,6 +132,15 @@ function crewSVGc(hex, role = 'crewmate', stroke = 5) {
     front = `
       <ellipse cx="51" cy="1" rx="21" ry="6" fill="none" stroke="${INK}" stroke-width="10"/>
       <ellipse cx="51" cy="1" rx="21" ry="6" fill="none" stroke="#ffd84d" stroke-width="5"/>`;
+  } else if (role === 'vampire') {
+    viewBox = '-16 -12 132 138';
+    behind = `
+      <path d="M-4 -4 L26 18 L51 10 L76 18 L106 -4 L108 108 Q94 98 80 112 Q66 100 51 112 Q36 100 22 112 Q8 98 -8 108 Z" fill="#23192d" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M2 5 L28 24 L51 16 L74 24 L100 5 L94 46 L8 46 Z" fill="#c92144" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    front = `
+      <path d="M26 59 L51 69 L76 59" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M51 69 L37 62 L37 76 Z M51 69 L65 62 L65 76 Z" fill="#c92144" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="51" cy="69" r="5" fill="#ffd84d" stroke="${INK}" stroke-width="2.8"/>`;
   }
   return `<svg viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     ${behind}
@@ -141,7 +158,7 @@ function crewSVGc(hex, role = 'crewmate', stroke = 5) {
 // ═══════════════════════════════════════════════════
 // BUILD CARDS
 // ═══════════════════════════════════════════════════
-const ROLE_LABEL = { crewmate: 'CREWMATE', impostor: 'IMPOSTOR', sheriff: 'SHERIFF', engineer: 'INGÉNIEUR', angel: 'ANGE GARDIEN' };
+const ROLE_LABEL = { crewmate: 'CREWMATE', impostor: 'IMPOSTOR', vampire: 'VAMPIRE', sheriff: 'SHERIFF', engineer: 'INGÉNIEUR', angel: 'ANGE GARDIEN' };
 
 // Explication courte affichee au dos de la carte (apparait au flip).
 // Formulee a la 3e personne, sans pronom personnel.
@@ -150,7 +167,9 @@ function getRoleExplanation(type) {
     case 'crewmate':
       return `Doit terminer toutes les <strong>missions</strong> dans le temps imparti, ou démasquer tous les Impostors.`;
     case 'impostor':
-      return `Doit <strong>éliminer</strong> tous les joueurs sans se faire repérer en touchant leur épaule pour gagner. Gagne aussi si le minuteur arrive à zéro. Fait semblant de faire ses missions, sans jamais les cocher.`;
+      return `Doit <strong>éliminer</strong> tous les joueurs sans se faire repérer en touchant leur épaule (<strong>1 kill max</strong> entre chaque meeting). Gagne aussi si le minuteur arrive à zéro. Fait semblant de faire ses missions, sans jamais les cocher.`;
+    case 'vampire':
+      return `Impostor spécial (option 16 j). Peut éliminer jusqu'à <strong>2 joueurs</strong> entre chaque meeting, contre 1 pour un Impostor classique. Fait semblant de faire ses missions, sans jamais les cocher.`;
     case 'sheriff':
       return `Possède un <strong>fusil avec une seule balle</strong>. Au moindre soupçon il peut l'utiliser.`;
     case 'engineer':
@@ -191,8 +210,8 @@ function buildCard(type, colorObj, missions) {
 }
 
 // Jeu de cartes d'un mode, dans l'ordre de distribution (cf. MISSIONS_BY_MODE).
-// A 16 joueurs, la carte de l'Ange gardien s'ajoute en 17e : elle remplace la
-// carte Gris quand l'option est choisie, et reprend donc ses missions.
+// A 16 joueurs, les cartes Ange gardien (17e, remplace Gris) et Vampire (18e,
+// remplace Ecarlate) s'ajoutent avec exactement les missions de la carte remplacee.
 function getCardSet(mode) {
   const cfg = getModeConfig(mode);
   const T = MISSIONS_BY_MODE[mode];
@@ -202,7 +221,8 @@ function getCardSet(mode) {
   impostorsData.slice(0, cfg.imp).forEach(c => out.push({ type: 'impostor', color: c.color, missions: T[g++] }));
   if (cfg.sheriff)  out.push({ type: 'sheriff',  color: sheriffData.color,  missions: T[g++] });
   if (cfg.engineer) out.push({ type: 'engineer', color: engineerData.color, missions: T[g++] });
-  if (mode === ANGEL_MODE) out.push({ type: 'angel', color: angelData.color, missions: T[ANGEL_REPLACES] });
+  if (mode === ANGEL_MODE)   out.push({ type: 'angel',   color: angelData.color,   missions: T[ANGEL_REPLACES] });
+  if (mode === VAMPIRE_MODE) out.push({ type: 'vampire', color: vampireData.color, missions: T[cfg.crew + VAMPIRE_REPLACES] });
   return out;
 }
 
@@ -216,17 +236,18 @@ function populateGrids() {
   const look = {
     crewmate: crewmatesData.filter(c => !['Noir', 'Bleu nuit'].includes(c.color.name))[Math.floor(Math.random() * (crewmatesData.length - 2))].color,
     impostor: impostorsData.find(c => c.color.name === 'Écarlate').color,
+    vampire:  vampireData.color,
     sheriff:  sheriffData.color,
     engineer: engineerData.color,
     angel:    angelData.color,
   };
   document.getElementById('all-grid').innerHTML = rolesOf(getCurrentMode()).map(r => `<div class="role-slot">${buildCard(r.type, look[r.type])}
-    <div class="role-count">${r.type === 'angel' ? 'Option' : '× ' + r.n}</div></div>`).join('');
+    <div class="role-count">${r.type === 'angel' || r.type === 'vampire' ? 'Option' : '× ' + r.n}</div></div>`).join('');
   fitCardsGrid();
 }
 
 // Roles d'un mode, dans l'ordre de l'onglet Cartes, avec leur nombre de cartes
-const ROLE_ORDER = ['crewmate', 'impostor', 'sheriff', 'engineer', 'angel'];
+const ROLE_ORDER = ['crewmate', 'impostor', 'vampire', 'sheriff', 'engineer', 'angel'];
 function rolesOf(mode) {
   const cards = getCardSet(mode);
   return ROLE_ORDER.map(type => ({ type, n: cards.filter(c => c.type === type).length })).filter(r => r.n);
@@ -383,24 +404,32 @@ function savePlayersState(state) {
 }
 function playerKey(mode, id) { return `${mode}|${id}`; }
 
-// Option Ange gardien de la partie en cours (case cochee au lancement, 16 joueurs).
+// Options 16 joueurs de la partie en cours (cases cochees au lancement) :
+// Ange gardien (remplace Gris) et Vampire (remplace Ecarlate).
 const ANGEL_KEY = 'among-us:angel:v1';
 function isAngelGame() {
   if (IS_PRINT_FRAME || getCurrentMode() !== ANGEL_MODE) return false;
   try { return localStorage.getItem(ANGEL_KEY) === '1'; } catch { return false; }
 }
+const VAMPIRE_KEY = 'among-us:vampire:v1';
+function isVampireGame() {
+  if (IS_PRINT_FRAME || getCurrentMode() !== VAMPIRE_MODE) return false;
+  try { return localStorage.getItem(VAMPIRE_KEY) === '1'; } catch { return false; }
+}
 
 // Liste ordonnee des personnages du mode courant (couleur + role + id).
-// Avec l'Ange gardien, il prend la place du Crewmate Gris (meme id : l'etat
-// vivant / elimine reste coherent).
+// Ange remplace Crewmate Gris (crewmate-4), Vampire remplace Impostor Ecarlate (impostor-2).
 function getCurrentRoster() {
   const cfg = getModeConfig(getCurrentMode());
   const angel = isAngelGame();
+  const vampire = isVampireGame();
   const r = [];
   crewmatesData.slice(0, cfg.crew).forEach((c, i) => r.push(angel && i === ANGEL_REPLACES
     ? { id: `crewmate-${i}`, color: angelData.color, type: 'angel' }
     : { id: `crewmate-${i}`, color: c.color, type: 'crewmate' }));
-  impostorsData.slice(0, cfg.imp).forEach((c, i) => r.push({ id: `impostor-${i}`, color: c.color, type: 'impostor' }));
+  impostorsData.slice(0, cfg.imp).forEach((c, i) => r.push(vampire && i === VAMPIRE_REPLACES
+    ? { id: `impostor-${i}`, color: vampireData.color, type: 'vampire' }
+    : { id: `impostor-${i}`, color: c.color, type: 'impostor' }));
   if (cfg.sheriff) r.push({ id: 'sheriff', color: sheriffData.color, type: 'sheriff' });
   if (cfg.engineer) r.push({ id: 'engineer', color: engineerData.color, type: 'engineer' });
   return r;
@@ -455,6 +484,7 @@ const SPECIAL_PLAYER_LABEL = {
   sheriff:  'Sheriff',
   engineer: 'Ingénieur',
   angel:    'Ange gardien',
+  vampire:  'Vampire',
 };
 function renderPlayersPanel() {
   const mode = getCurrentMode();
@@ -522,9 +552,9 @@ async function togglePlayer(id) {
 function getPlayersOutcome(mode, state) {
   const roster = getCurrentRoster();
   const isAlive = p => !state[playerKey(mode, p.id)];
-  const totalImps = roster.filter(p => p.type === 'impostor').length;
-  const aliveImps = roster.filter(p => p.type === 'impostor' && isAlive(p)).length;
-  const aliveOthers = roster.filter(p => p.type !== 'impostor' && isAlive(p)).length;
+  const totalImps = roster.filter(p => isImpostorRole(p.type)).length;
+  const aliveImps = roster.filter(p => isImpostorRole(p.type) && isAlive(p)).length;
+  const aliveOthers = roster.filter(p => !isImpostorRole(p.type) && isAlive(p)).length;
   if (totalImps > 0 && aliveImps === 0) return 'victory';
   if (aliveImps > 0 && aliveImps >= aliveOthers) return 'defeat';
   return null;
@@ -692,7 +722,7 @@ function getCrewMissionTarget(cfg) {
 function getCrewMissionQuotas(mode) {
   const quotas = {};
   getCardSet(mode).forEach(c => {
-    if (c.type === 'impostor' || c.type === 'angel') return;
+    if (isImpostorRole(c.type) || c.type === 'angel') return;
     c.missions.forEach(m => { quotas[m] = (quotas[m] || 0) + 1; });
   });
   return quotas;
@@ -1438,7 +1468,9 @@ function toggleQuestTimer() {
 function playGame() {
   const modal = document.getElementById('play-mode-modal');
   const angel = document.getElementById('angel-option');
-  if (angel) { try { angel.checked = localStorage.getItem(ANGEL_KEY) === '1'; } catch {} }
+  const vampire = document.getElementById('vampire-option');
+  if (angel)   { try { angel.checked   = localStorage.getItem(ANGEL_KEY)   === '1'; } catch {} }
+  if (vampire) { try { vampire.checked = localStorage.getItem(VAMPIRE_KEY) === '1'; } catch {} }
   if (modal) modal.style.display = 'flex';
 }
 function closePlayModal() {
@@ -1465,9 +1497,11 @@ function startGame(mode) {
   const timerMode = MODE_NUMBERS.find(n => MODES[n].durationMin * 60000 === TIMER_DURATION_MS);
   const fresh = started && timerMode !== mode;
   if (fresh) resetTimer();
-  // Option Ange gardien (16 joueurs seulement), avant de construire l'ecran de partie
-  const angel = mode === ANGEL_MODE && !!document.getElementById('angel-option')?.checked;
-  try { angel ? localStorage.setItem(ANGEL_KEY, '1') : localStorage.removeItem(ANGEL_KEY); } catch {}
+  // Options 16 joueurs (Ange gardien + Vampire), avant de construire l'ecran de partie
+  const angel   = mode === ANGEL_MODE   && !!document.getElementById('angel-option')?.checked;
+  const vampire = mode === VAMPIRE_MODE && !!document.getElementById('vampire-option')?.checked;
+  try { angel   ? localStorage.setItem(ANGEL_KEY,   '1') : localStorage.removeItem(ANGEL_KEY); } catch {}
+  try { vampire ? localStorage.setItem(VAMPIRE_KEY, '1') : localStorage.removeItem(VAMPIRE_KEY); } catch {}
   if (!applyModeNoNav(mode)) return;
   if (fresh) newGame();
   closePlayModal();
@@ -1725,15 +1759,15 @@ function buildLivret() {
     'Imprimer les cartes du mode choisi (8, 12 ou 16 joueurs), les 16 défis et les pancartes, puis les plastifier.',
     'Accrocher les défis du mode dans leur salle : N°01 à 08 (8 j), N°01 à 12 (12 j) ou N°01 à 16 (16 j) — voir le Plan des missions.',
     'Poser une pancarte LIBRE sur la porte de chaque pièce (dès 12 joueurs).',
-    "Préparer la tablette : Jouer, choisir 8, 12 ou 16 joueurs (et l'Ange gardien si besoin). La poser dans la Grande Salle.",
+    'Préparer la tablette : Jouer, choisir 8, 12 ou 16 joueurs (et les options 16 j si besoin). La poser dans la Grande Salle.',
     'Réunir les joueurs et rappeler les règles.',
     'Distribuer les cartes du mode face cachée : chacun lit son rôle en secret.',
-    'Tout le monde ferme les yeux ; les Impostors les ouvrent et se reconnaissent (dès 12 joueurs).',
+    'Tout le monde ferme les yeux ; les Impostors (et le Vampire) les ouvrent et se reconnaissent (dès 12 joueurs).',
     'Lancer le minuteur : la partie commence.',
   ];
   add('Avant la partie', 'Préparer la partie', `
     <div class="prep-variants">${modeCards}</div>
-    <p class="prep-option-bar">Option à 16 joueurs : <strong>Ange gardien</strong> (carte Blanc à la place de la carte Gris).</p>
+    <p class="prep-option-bar">Options à 16 joueurs : <strong>Ange gardien</strong> (Blanc remplace Gris) · <strong>Vampire</strong> (Pourpre remplace Écarlate).</p>
     <ul class="checklist">${steps.map(s => `<li>${s}</li>`).join('')}</ul>`);
 
   // 2) Regles (clonees de l'onglet Regles — toutes variantes incluses)
@@ -1752,6 +1786,7 @@ function buildLivret() {
     ['Sheriff (12 & 16 j)', 'Quand il tire, cocher la balle du Sheriff.'],
     ['Sabotage (12 & 16 j)', "Une fois par partie, jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
     ['Ange gardien (16 j)', "Option. Noter le joueur béni. Au vote suivant, s'il est le plus voté : annoncer « Protégé par l'Ange » et cocher la bénédiction."],
+    ['Vampire (16 j)', "Option (remplace Écarlate). Peut éliminer jusqu'à 2 joueurs entre chaque meeting (1 max pour les autres Impostors). Compte comme un Impostor."],
     ['Fin de partie', 'La tablette annonce la victoire : missions terminées, Impostors éliminés, parité ou temps écoulé.'],
   ];
   add('Pendant la partie', 'Le rôle du maître du jeu',
@@ -1778,9 +1813,11 @@ function buildLivret() {
   // 5) Qui a quoi : 8 et 12 joueurs (p. 10), puis 16 joueurs (p. 11)
   const buildWhoTable = (m, cls = '') => {
     const cards = getCardSet(m).slice().sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
+    const optNote = type => type === 'angel' ? '<small>option, à la place de Gris</small>'
+                          : type === 'vampire' ? '<small>option, à la place d\'Écarlate</small>' : '';
     const rows = cards.map(c => `<tr>
         <td><span class="who-color"><i style="background:${c.color.hex}"></i>${c.color.name}</span></td>
-        <td><span class="role-pill ${c.type}">${ROLE_LABEL[c.type]}</span>${c.type === 'angel' ? '<small>option, à la place de Gris</small>' : ''}</td>
+        <td><span class="role-pill ${c.type}">${ROLE_LABEL[c.type]}</span>${optNote(c.type)}</td>
         <td class="who-missions">${c.missions.map(id => `<span class="mission-num ${MISSION_FLOOR_BY_ID[id]}">${pad2(id)}</span>`).join('')}</td>
       </tr>`).join('');
     return `<table class="who${cls ? ' ' + cls : ''}"><thead><tr><th>Couleur</th><th>Rôle</th><th>Missions</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1797,8 +1834,8 @@ function buildLivret() {
 
   add('Cartes · 16 joueurs', 'Qui a quoi (16 joueurs)', `
     <div class="who-block">
-      <div class="who-subhead pink">16 joueurs · 16 missions · 40 min · + option Ange gardien</div>
-      ${buildWhoTable(16)}
+      <div class="who-subhead pink">16 joueurs · 16 missions · 40 min · + options Ange &amp; Vampire</div>
+      ${buildWhoTable(16, 'compact')}
     </div>`, 'Qui a quoi · 16 joueurs');
 
   toc.push({ title: 'Aide-mémoire (au dos)', page: pageNum });
@@ -1831,9 +1868,11 @@ function buildLivret() {
   if (engTitle) engTitle.innerHTML = 'INGÉNIEUR <span class="role-mode-tag">16 j</span>';
   const angelTitle = container.querySelector('#livret-rules-page-1 .rules-role-card.angel .rules-role-title');
   if (angelTitle) angelTitle.innerHTML = 'ANGE GARDIEN <span class="role-mode-tag">option 16 j</span>';
+  const vampireTitle = container.querySelector('#livret-rules-page-1 .rules-role-card.vampire .rules-role-title');
+  if (vampireTitle) vampireTitle.innerHTML = 'VAMPIRE <span class="role-mode-tag">option 16 j</span>';
   const angelRole = container.querySelector('#livret-rules-page-1 .rules-role-card.angel .rules-role-text');
   if (angelRole) {
-    angelRole.innerHTML = `Option à 16 joueurs : la carte Blanc remplace la carte Gris, avec les mêmes missions. L'<span class="kw-purple">ANGE</span> est un Crewmate comme les autres. À sa mort, il désigne discrètement au maître du jeu un joueur à protéger : au <strong>prochain vote</strong>, si ce joueur est le plus voté, il n'est pas éliminé, et le maître du jeu annonce « Protégé par l'Ange ». <em>Une seule fois</em> par partie.`;
+    angelRole.innerHTML = `Option à 16 joueurs (Blanc remplace Gris). L'<span class="kw-purple">ANGE</span> est un Crewmate. À sa mort, il protège discrètement un joueur au <strong>prochain vote</strong> (« Protégé par l'Ange »). <em>Une seule fois</em> par partie.`;
   }
   distribute('livret-rules-page-2', [2, 3]);
   distribute('livret-rules-page-3', [5, 6]);
