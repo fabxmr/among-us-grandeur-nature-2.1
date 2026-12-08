@@ -92,7 +92,14 @@ h1, h2, h3, h4, p { margin: 0; }
 .card-foot { padding: 0 6cqw 6cqw; }
 .card-name { display: flex; align-items: center; gap: 3cqw; font: 700 7cqw 'Fredoka', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 .card-name i { flex: none; width: 6.5cqw; height: 6.5cqw; border-radius: 50%; border: .7mm solid var(--ink); }
-.card-lbl { margin: 3cqw 0 2.5cqw; font: 800 4.2cqw 'Nunito', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.card-lbl {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 3cqw 0 2.5cqw; font: 800 4.2cqw 'Nunito', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+}
+.card-mode-tag {
+  padding: .4mm 1.8mm; border: .45mm solid #b4c0d0; border-radius: 1.5mm; background: #eef3f8;
+  color: #4b5870; font: 700 5.4cqw/1 'Fredoka', sans-serif; letter-spacing: .04em;
+}
 .card.style-c .missions-nums { display: flex; gap: 3cqw; }
 .card.style-c .mission-num {
   flex: 1; height: 14cqw; display: grid; place-items: center;
@@ -209,7 +216,6 @@ h1, h2, h3, h4, p { margin: 0; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6mm;
   background: repeating-linear-gradient(135deg, #f2f5f9 0 6mm, #fff 6mm 12mm);
 }
-.lc-glyph, .lbc-glyph { display: none; }
 .livret-cover h1 { font: 700 64pt/1 'Fredoka', sans-serif; color: #fff; text-shadow: var(--ol-lg), 0 3mm 0 #141a26; letter-spacing: .02em; }
 .lc-sub { font: 700 16pt 'Fredoka', sans-serif; letter-spacing: .08em; }
 .lc-rule { width: 40mm; height: 2mm; border-radius: 1mm; background: var(--red); border: .6mm solid var(--ink); }
@@ -217,8 +223,6 @@ h1, h2, h3, h4, p { margin: 0; }
   padding: 1.5mm 5mm; border: .8mm solid var(--ink); border-radius: 3mm; background: var(--yellow);
   font: 700 13pt 'Fredoka', sans-serif;
 }
-.lbc-quote { font: 700 30pt 'Fredoka', sans-serif; }
-.lbc-url { font: 800 10pt 'Nunito', sans-serif; color: var(--muted); letter-spacing: .06em; }
 
 /* Sommaire */
 #livret-toc-list { list-style: none; padding: 0; margin: 0; }
@@ -442,10 +446,6 @@ body:not(.mode-16) .only-16 { display: none !important; }
 .pancarte.saboted { background: var(--red); }
 .pancarte svg { width: 4mm; height: 4mm; }
 .rules-note { margin-top: 2mm; }
-
-/* Cartes de rôle dans le livret : 2 × 2 par page */
-.livret-cards-grid { display: grid; grid-template-columns: repeat(2, 72mm); grid-auto-rows: 105.6mm; justify-content: center; gap: 8mm 10mm; }
-.livret-cards-grid .card.style-c { width: 72mm; height: 105.6mm; }
 
 /* ── Impression ───────────────────────────────────────────────────── */
 @media print {

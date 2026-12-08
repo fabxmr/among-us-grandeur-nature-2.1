@@ -183,7 +183,7 @@ function getRoleExplanation(type) {
 
 // Sans missions : carte « vitrine » de l'onglet Cartes, le personnage seul (ni nom
 // de couleur ni missions). Les joueurs voient l'ecran : elle ne devoile rien.
-function buildCard(type, colorObj, missions) {
+function buildCard(type, colorObj, missions, mode) {
   const label = ROLE_LABEL[type];
   const vitrine = !missions;
   const explain = `
@@ -201,7 +201,7 @@ function buildCard(type, colorObj, missions) {
         <div class="card-art">${crewSVGc(colorObj.hex, type)}</div>
         ${vitrine ? '' : `<div class="card-foot">
           <div class="card-name"><i style="background:${colorObj.hex}"></i>${colorObj.name}</div>
-          <div class="card-lbl">Missions</div>
+          <div class="card-lbl"><span>Missions</span>${mode ? `<span class="card-mode-tag">${mode}</span>` : ''}</div>
           <div class="missions-nums">${numsHTML}</div>
         </div>`}
       </div>${explain}
@@ -302,8 +302,9 @@ function buildPrintPages() {
   const container = document.getElementById('print-pages-container');
   if (!container) return;
 
-  // Cartes (recto) du mode courant, Ange gardien compris a 16 joueurs
-  const allCards = getCardSet(getCurrentMode()).map(c => buildCard(c.type, c.color, c.missions));
+  // Cartes (recto) du mode courant, Ange gardien et Vampire compris a 16 joueurs
+  const mode = getCurrentMode();
+  const allCards = getCardSet(mode).map(c => buildCard(c.type, c.color, c.missions, mode));
 
   const PER_PAGE = 9;
   let html = '';
