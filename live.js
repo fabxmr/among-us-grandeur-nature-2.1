@@ -264,24 +264,32 @@ function liveQRSvg(text) {
 // ═══════════════════════════════════════════════════
 // TIRAGE DES MISSIONS
 // En mode Téléphones : chaque joueur reçoit 1 mini-jeu téléphone + 2 défis
-// physiques, sur mCount = n (pair) ou n + 1 (impair, max 16) missions actives
-// pour garder moitié mini-jeux / moitié défis physiques (≤ 2 joueurs par
-// mini-jeu, ≤ 4 joueurs par défi physique ; exactement 2 et 4 si n est pair).
+// physiques, sur k = ceil(n / 2) mini-jeux et k défis physiques actifs
+// (≤ 2 joueurs par mini-jeu, ≤ 4 joueurs par défi physique ; exactement 2 et 4
+// si n est pair). À 16 joueurs, les 8 défis physiques couvrent 8 salles
+// distinctes (4 Étage + 4 RDC) et seuls ces 8 défis sont à imprimer.
 // Règles absolues (celles du jeu papier) : 3 missions différentes, une à
 // l'étage et une au RDC au moins, jamais deux fois la même salle.
 // Règles visées autant que possible : aucune mission commune entre
 // Impostors, et deux cartes n'ont pas plus d'une mission en commun.
 // ═══════════════════════════════════════════════════
+// Ordre d'activation équilibré Étage/RDC pour 6 à 16 joueurs :
+//   Mini-jeux : 01(É), 06(R), 05(É), 14(R), 09(É), 12(R), 13(É), 16(R)
+//   Physiques : 02(R), 03(É), 04(R), 07(É), 08(R), 11(É), 10(R), 15(É)
+const LIVE_MG_ORDER   = [1, 6, 5, 14, 9, 12, 13, 16];
+const LIVE_PHYS_ORDER = [2, 3, 4, 7, 8, 11, 10, 15];
 const liveMissionCount = n => Math.min(16, n + (n % 2));
+function liveActiveMissionIds(n) {
+  const k = Math.min(8, Math.ceil(n / 2));
+  return [...LIVE_MG_ORDER.slice(0, k), ...LIVE_PHYS_ORDER.slice(0, k)].sort((a, b) => a - b);
+}
 
 function liveDealMissions(n, impFlags) {
-  const mCount = liveMissionCount(n);
+  const k = Math.min(8, Math.ceil(n / 2));
   const floorOf = id => MISSION_FLOOR_BY_ID[id];
   const roomOf = id => MISSIONS_DATA[id - 1].room;
-  const ids = Array.from({ length: mCount }, (_, i) => i + 1);
-  const isMg = id => typeof liveMinigameFor === 'function' && Boolean(liveMinigameFor(id));
-  const mgIds = ids.filter(isMg);
-  const physIds = ids.filter(id => !isMg(id));
+  const mgIds = LIVE_MG_ORDER.slice(0, k);
+  const physIds = LIVE_PHYS_ORDER.slice(0, k);
 
   // Pool mini-jeux : 2 par mission (moins 1 si n est impair, retiré côté étage/RDC majoritaire)
   const buildMgPool = () => {
@@ -767,7 +775,7 @@ async function liveStartGame() {
   const upd = {
     secrets, progress: null, actions: null, reveal: null,
     'meta/status': 'playing',
-    'meta/game': { n, missions: liveMissionCount(n), imp: s.imp, sheriff: s.sheriff, engineer: s.engineer, angel: s.angel, vampire: s.vampire, durationMin: s.durationMin, startedAt: now },
+    'meta/game': { n, missions: liveMissionCount(n), missionIds: liveActiveMissionIds(n), imp: s.imp, sheriff: s.sheriff, engineer: s.engineer, angel: s.angel, vampire: s.vampire, durationMin: s.durationMin, startedAt: now },
     'meta/timer': { endAt: now + s.durationMin * 60000 },
     'meta/trackers': null, 'meta/sabotage': null, 'meta/sabotageMiss': null, 'meta/angelUsed': null,
     'meta/meeting': null, 'meta/buzzBy': null, 'meta/buzzCooldownUntil': null, 'meta/result': null,
@@ -1004,7 +1012,10 @@ function liveRenderHostGame() {
   // Missions : un point par joueur qui l'a, plein quand il l'a cochée (bluff compris)
   const holders = {};
   Object.entries(live.secrets).forEach(([uid, sec]) => (sec.missions || []).forEach(m => { (holders[m] = holders[m] || []).push(uid); }));
-  const pills = Array.from({ length: g.missions || 0 }, (_, i) => i + 1).map(m => {
+  const missionIds = Array.isArray(g.missionIds) && g.missionIds.length
+    ? g.missionIds
+    : Array.from({ length: g.missions || 0 }, (_, i) => i + 1);
+  const pills = missionIds.map(m => {
     const ticks = (holders[m] || []).map(uid => liveTicked(live.progress[uid], m)).sort((a, b) => b - a);
     const full = ticks.length > 0 && ticks.every(Boolean);
     return `<div class="live-m-pill${full ? ' done' : ''}" data-mission="${m}">

@@ -7,14 +7,14 @@
 // ═══════════════════════════════════════════════════════════════════
 
 const LIVE_MINIGAMES = {
-  1:  { id: 'wires',     title: 'Fils électriques',   hint: 'Relie chaque fil de gauche à sa couleur à droite.' },
-  4:  { id: 'simon',     title: 'Séquence réacteur',  hint: 'Observe les cases qui s’allument puis reproduis l’ordre.' },
-  5:  { id: 'numbers',   title: 'Suite 1 à 10',       hint: 'Touche les nombres de 1 à 10 dans l’ordre.' },
-  8:  { id: 'calibrate', title: 'Calibrage moteur',   hint: 'Appuie sur Calibrer quand le curseur est dans le vert.' },
+  1:  { id: 'wires',     title: 'Fils électriques',    hint: 'Relie chaque fil de gauche à sa couleur à droite.' },
+  5:  { id: 'numbers',   title: 'Suite 1 à 10',        hint: 'Touche les nombres de 1 à 10 dans l’ordre.' },
+  6:  { id: 'simon',     title: 'Séquence réacteur',   hint: 'Observe les cases qui s’allument puis reproduis l’ordre.' },
   9:  { id: 'scan',      title: 'Scanner biométrique', hint: 'Maintiens ton doigt sur le scanner jusqu’à 100 %.' },
-  12: { id: 'code',      title: 'Code de sécurité',   hint: 'Recopie les 2 codes affichés sur le post-it.' },
-  13: { id: 'asteroids', title: 'Débris spatiaux',    hint: 'Touche 8 météorites pour dégager le radar.' },
-  16: { id: 'sliders',   title: 'Propulseurs',        hint: 'Aligne les 4 curseurs dans la zone verte.' },
+  12: { id: 'code',      title: 'Code de sécurité',    hint: 'Recopie les 2 codes affichés sur le post-it.' },
+  13: { id: 'asteroids', title: 'Débris spatiaux',     hint: 'Touche 8 météorites pour dégager le radar.' },
+  14: { id: 'calibrate', title: 'Calibrage moteur',    hint: 'Appuie sur Calibrer quand le curseur est dans le vert.' },
+  16: { id: 'sliders',   title: 'Propulseurs',         hint: 'Aligne les 4 curseurs dans la zone verte.' },
 };
 
 const liveMinigameFor = m => LIVE_MINIGAMES[Number(m)] || null;
