@@ -34,6 +34,8 @@ const LIVE_SDK = 'https://www.gstatic.com/firebasejs/12.6.0/';
 
 const LIVE_MIN = 6, LIVE_MAX = 16;
 const LIVE_NAME_MAX = 12;
+const LIVE_GHOST_WAIT_MS = 3 * 60 * 1000;            // 3 min d'attente avant qu'un éliminé devienne fantôme
+const LIVE_BUZZ_COOLDOWN_MS = 60 * 1000;             // 60 s d'attente avant un nouveau Buzz après un Buzz
 const LIVE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // sans I ni O (confondus avec 1 et 0)
 const LIVE_HOST_KEY = 'among-us:live-host:v2';       // dernier salon créé sur cet appareil : { code, key }
 const LIVE_PLAYER_KEY = 'among-us:live-key:';        // + code : clé du salon sur le téléphone (sessionStorage)
@@ -53,6 +55,7 @@ const LIVE_COLORS = [
 ];
 const LIVE_ROLE_NAME = { crewmate: 'Crewmate', impostor: 'Impostor', vampire: 'Vampire', sheriff: 'Sheriff', engineer: 'Ingénieur', angel: 'Ange gardien' };
 const LIVE_ROLE_ORDER = ['impostor', 'vampire', 'sheriff', 'engineer', 'angel', 'crewmate'];
+const LIVE_ICON_MEGAPHONE = `<svg class="meeting-btn-icon" viewBox="0 0 62 50" aria-hidden="true"><path d="M17 31 L22 44 C23 46 26 46 28 45 L30 44 C32 43 32 40 31 38 L27 29 Z" fill="#8fa3bf" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M10 19 L22 19 L46 7 L46 39 L22 29 L10 29 C7 29 5 27 5 24 C5 21 7 19 10 19 Z" fill="#ffd84d" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M46 14 C51 15 54 19 54 23 C54 27 51 31 46 32" fill="#ff4d5e" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M20 22 L38 14" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/></svg>`;
 
 // ═══════════════════════════════════════════════════
 // OUTILS
@@ -73,6 +76,7 @@ function liveRandomCode() {
 }
 const liveJoinURL = code => `${location.origin}${location.pathname}?join=${code}#k=${live.keyB64}`;
 function liveSetURL(query) {
+  if (typeof IS_DEV_FRAME !== 'undefined' && IS_DEV_FRAME) return;
   try { history.replaceState(null, '', location.pathname + (query ? '?' + query : '')); } catch {}
 }
 let liveToastTimer = null;
@@ -276,6 +280,10 @@ function liveDealMissions(n, impFlags) {
     if (!fl.includes('etage') || !fl.includes('rdc')) k += 1000;
     const rm = c.map(roomOf);
     if (rm[0] === rm[1] || rm[0] === rm[2] || rm[1] === rm[2]) k += 1000;
+    if (typeof liveMinigameFor === 'function') {
+      const mgs = c.filter(id => liveMinigameFor(id)).length;
+      if (mgs === 0 || mgs === 3) k += 20;
+    }
     return k;
   };
   const cost = cards => {
@@ -356,6 +364,7 @@ const liveUnB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '
 const liveNewKey = () => liveB64(crypto.getRandomValues(new Uint8Array(16)));
 const liveImportKey = b64 => crypto.subtle.importKey('raw', liveUnB64(b64), 'AES-GCM', false, ['encrypt', 'decrypt']);
 async function liveSealName(name, uid) {
+  if (live.key && live.key.__devFallback && typeof devFallbackSeal === 'function') return devFallbackSeal(name, uid);
   const plain = new Uint8Array(LIVE_NAME_BYTES);
   plain.set(new TextEncoder().encode(name).slice(0, LIVE_NAME_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -366,6 +375,7 @@ async function liveSealName(name, uid) {
 }
 async function liveOpenName(sealed, uid) {
   if (!live.key || typeof sealed !== 'string') return '?';
+  if (live.key.__devFallback && typeof devFallbackOpen === 'function') return devFallbackOpen(sealed, uid);
   try {
     const raw = liveUnB64(sealed);
     const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode(uid) }, live.key, raw.slice(12)));
@@ -404,14 +414,19 @@ function liveForgetPlayerKey(code) { try { sessionStorage.removeItem(LIVE_PLAYER
 const live = { role: null, code: null, db: null, unsubs: [] };
 function liveReset(role) {
   liveUnsubAll();
+  if (typeof mgClose === 'function') mgClose();
   clearInterval(live.timerLoop);
+  clearInterval(live.ghostLoop);
+  clearInterval(live.buzzCdLoop);
   Object.assign(live, {
-    role, code: null, timerLoop: null, ending: false, key: null, keyB64: null, names: new Map(),
+    role, code: null, timerLoop: null, ghostLoop: null, buzzCdLoop: null, ending: false, key: null, keyB64: null, names: new Map(),
     meta: undefined, players: undefined, secrets: {}, progress: {}, actions: {},
-    showRoles: false, busySabotage: false,
+    showRoles: false, busySabotage: false, busyMeeting: false,
     mySecret: null, myProgress: {}, reveal: null,
     revealed: false, powerSent: false, sabotageAt: 0, lastUntick: null,
+    lastMeetingAt: 0, meetingDismissedAt: 0,
   });
+  liveHideMeetingOverlay();
 }
 function liveUnsubAll() {
   livePlayersSeq++;   // un déchiffrement en cours n'affichera plus rien
@@ -602,7 +617,7 @@ async function liveCloseRoom() {
   if (!ok) return;
   const code = live.code;
   try { await live.db.remove(`rooms/${code}`); } catch {}
-  if ((liveHostRecord() || {}).code === code) localStorage.removeItem(LIVE_HOST_KEY);
+  if (!(typeof IS_DEV_FRAME !== 'undefined' && IS_DEV_FRAME) && (liveHostRecord() || {}).code === code) localStorage.removeItem(LIVE_HOST_KEY);
   liveLeave();
 }
 
@@ -706,9 +721,10 @@ async function liveStartGame() {
     'meta/status': 'playing',
     'meta/game': { n, missions: n, imp: s.imp, sheriff: s.sheriff, engineer: s.engineer, angel: s.angel, vampire: s.vampire, durationMin: s.durationMin, startedAt: now },
     'meta/timer': { endAt: now + s.durationMin * 60000 },
-    'meta/trackers': null, 'meta/sabotage': null, 'meta/sabotageMiss': null, 'meta/angelUsed': null, 'meta/result': null,
+    'meta/trackers': null, 'meta/sabotage': null, 'meta/sabotageMiss': null, 'meta/angelUsed': null,
+    'meta/meeting': null, 'meta/buzzBy': null, 'meta/buzzCooldownUntil': null, 'meta/result': null,
   };
-  list.forEach(p => { upd[`players/${p.uid}/alive`] = true; });
+  list.forEach(p => { upd[`players/${p.uid}/alive`] = true; upd[`players/${p.uid}/deadAt`] = null; });
   await live.db.update(`rooms/${live.code}`, upd);
 }
 
@@ -752,22 +768,23 @@ async function liveEndGame(winner, reason) {
   const reveal = {};
   Object.entries(live.secrets).forEach(([uid, sec]) => { reveal[uid] = sec.role; });
   try {
-    await live.db.update(`rooms/${live.code}`, { reveal, 'meta/status': 'ended', 'meta/result': { winner, reason }, 'meta/timer': null });
+    await live.db.update(`rooms/${live.code}`, { reveal, 'meta/status': 'ended', 'meta/result': { winner, reason }, 'meta/timer': null, 'meta/meeting': null });
   } catch { live.ending = false; return; }
   releaseWakeLock();
   if (reason === 'time') playAlarm();
 }
 async function liveStopGame() {
-  const ok = await appDialog({ title: 'Arrêter la partie ?', message: 'Les rôles de tous les joueurs seront révélés.', accent: 'red', okLabel: 'Arrêter', cancelLabel: 'Annuler' });
+  const ok = await appDialog({ title: 'Arrêter la partie ?', message: 'Les Impostors seront révélés à tous les joueurs.', accent: 'red', okLabel: 'Arrêter', cancelLabel: 'Annuler' });
   if (ok) liveEndGame(null, 'stopped');
 }
 async function liveReplay() {
   const upd = {
     secrets: null, progress: null, actions: null, reveal: null,
     'meta/status': 'lobby', 'meta/game': null, 'meta/timer': null, 'meta/trackers': null,
-    'meta/sabotage': null, 'meta/sabotageMiss': null, 'meta/angelUsed': null, 'meta/result': null,
+    'meta/sabotage': null, 'meta/sabotageMiss': null, 'meta/angelUsed': null,
+    'meta/meeting': null, 'meta/buzzBy': null, 'meta/buzzCooldownUntil': null, 'meta/result': null,
   };
-  Object.keys(live.players || {}).forEach(uid => { upd[`players/${uid}/alive`] = true; });
+  Object.keys(live.players || {}).forEach(uid => { upd[`players/${uid}/alive`] = true; upd[`players/${uid}/deadAt`] = null; });
   await live.db.update(`rooms/${live.code}`, upd);
 }
 
@@ -779,7 +796,7 @@ async function liveTogglePlayer(uid) {
     const ok = await confirmGameEnd(ending.winner === 'crew' ? 'Victoire des Crewmates' : 'Victoire des Impostors', ending.winner === 'crew' ? 'green' : 'red');
     if (!ok) return;
   }
-  await live.db.update(`rooms/${live.code}/players/${uid}`, { alive });
+  await live.db.update(`rooms/${live.code}/players/${uid}`, { alive, deadAt: alive ? null : live.db.now() });
   if (ending) liveEndGame(ending.winner, ending.reason);
 }
 function liveToggleTracker(key) {
@@ -823,7 +840,7 @@ async function liveDoSabotage(fromPhone) {
 }
 async function liveMJSabotage() {
   if (live.meta.sabotage || live.busySabotage) return;
-  const ok = await appDialog({ title: 'Déclencher le sabotage ?', message: '3 cases missions des Crewmates vont être effacées au hasard (1 seule fois par partie).', accent: 'red', okLabel: 'Saboter', cancelLabel: 'Annuler' });
+  const ok = await appDialog({ title: 'Déclencher le sabotage ?', message: '', accent: 'red', okLabel: 'Saboter', cancelLabel: 'Annuler' });
   if (!ok || live.meta.sabotage || live.busySabotage) return;
   live.busySabotage = true;
   try { await liveDoSabotage(false); } finally { live.busySabotage = false; }
@@ -837,9 +854,58 @@ async function liveHostProcessActions() {
   if (a.angelBlessing && !live.meta.angelUsed) {
     live.db.update(`rooms/${live.code}/meta`, { angelUsed: true, 'trackers/angel': true }).catch(() => {});
   }
+  if (a.meeting && !live.meta.meeting && !live.busyMeeting) {
+    live.busyMeeting = true;
+    const req = a.meeting;
+    const tr = (live.meta && live.meta.trackers) || {};
+    const buzzBy = (live.meta && live.meta.buzzBy) || {};
+    const freeBuzz = ['buzz-1', 'buzz-2', 'buzz-3'].find(k => !tr[k]);
+    const cdOk = !live.meta.buzzCooldownUntil || live.db.now() >= live.meta.buzzCooldownUntil;
+    const validBuzz = req.type === 'buzz' && !buzzBy[req.by] && Boolean(freeBuzz) && cdOk;
+    const valid = req.type === 'report' || validBuzz;
+    const upd = { 'actions/meeting': null };
+    if (valid) {
+      upd['meta/meeting'] = { type: req.type, by: req.by, at: req.at || live.db.now() };
+      if (req.type === 'buzz') {
+        upd[`meta/buzzBy/${req.by}`] = true;
+        upd[`meta/trackers/${freeBuzz}`] = true;
+      }
+      livePlayMeetingSound(req.type);
+    }
+    try { await live.db.update(`rooms/${live.code}`, upd); }
+    catch {}
+    finally { live.busyMeeting = false; }
+  }
 }
 function liveAngelSeen() {
   live.db.update(`rooms/${live.code}/actions`, { angelSeen: true }).catch(() => {});
+}
+function liveEndMeeting() {
+  const wasBuzz = live.meta && live.meta.meeting && live.meta.meeting.type === 'buzz';
+  const upd = { 'meta/meeting': null, 'actions/meeting': null };
+  if (wasBuzz) upd['meta/buzzCooldownUntil'] = live.db.now() + LIVE_BUZZ_COOLDOWN_MS;
+  live.db.update(`rooms/${live.code}`, upd).catch(() => {});
+}
+function livePlayMeetingSound(type) {
+  try { if (navigator.vibrate) navigator.vibrate(type === 'buzz' ? [260, 90, 260, 90, 380] : [200, 80, 320]); } catch {}
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const notes = type === 'buzz' ? [740, 520, 740, 520] : [620, 880, 620];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.16;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.15);
+    });
+    setTimeout(() => { try { ctx.close(); } catch {} }, 1200);
+  } catch {}
 }
 
 // Minuteur partagé : fin à une heure donnée (heure du serveur), ou temps restant en pause
@@ -904,9 +970,27 @@ function liveRenderHostGame() {
   const sabotageHTML = g.imp > 1 ? (sab
     ? `<div class="tracker-card sabotage-card used"><div class="tracker-body"><div class="tracker-title">Sabotage déclenché</div>
         <div class="sabotage-used-missions">${(sab.missions || []).map(m => `<span class="sabotage-mission-pill">N°${pad2(m)}</span>`).join('')}</div></div></div>`
-    : `<button type="button" class="tracker-card sabotage-card" onclick="liveMJSabotage()"><span class="tracker-body"><span class="tracker-title">Sabotage</span><span class="tracker-sub">Déclencher · 1 par partie</span></span></button>`) : '';
+    : `<button type="button" class="tracker-card sabotage-card" onclick="liveMJSabotage()"><span class="tracker-body"><span class="tracker-title">Sabotage</span></span></button>`) : '';
 
   const a = live.actions || {};
+  let meetingAlert = '';
+  if (live.meta.meeting) {
+    const mt = live.meta.meeting;
+    const caller = live.players[mt.by];
+    const who = caller ? `${liveEsc(caller.name)} (${liveColor(caller.color).name})` : 'Un joueur';
+    const isBuzz = mt.type === 'buzz';
+    meetingAlert = `<div class="live-meeting-alert ${isBuzz ? 'buzz' : 'report'}">
+      <div class="live-meeting-alert-txt">
+        <strong>${isBuzz ? 'EMERGENCY MEETING (BUZZ)' : 'REPORT · CORPS SIGNALÉ'}</strong>
+        <span>Déclenché par ${who}. Tous les téléphones ont reçu l'alerte.</span>
+      </div>
+      <button type="button" class="btn-chunky small" onclick="liveEndMeeting()">Terminer le meeting</button>
+    </div>`;
+  }
+  const angelBlessed = !!(a.angelBlessing || live.meta.angelUsed || tr.angel);
+  const angelTarget = a.angelBlessing && live.players[a.angelBlessing.target];
+  const angelToolHTML = g.angel ? tool('tool-angel', ICON_HALO, "Bénédiction de l'Ange",
+    `<div class="tracker-circles"><div class="tracker-circle${angelBlessed ? ' used' : ''}"${a.angelBlessing ? ' aria-label="Bénédiction validée"' : ` role="button" tabindex="0" aria-label="Bénédiction de l'Ange" onclick="liveToggleTracker('angel')"`}></div></div>${angelTarget ? `<div class="angel-blessed-tag">Protège ${liveEsc(angelTarget.name)}</div>` : ''}`) : '';
   let angelAlert = '';
   if (a.angelBlessing && !a.angelSeen) {
     const t = live.players[a.angelBlessing.target];
@@ -918,11 +1002,11 @@ function liveRenderHostGame() {
     const dead = p.alive === false;
     const c = liveColor(p.color);
     const role = p.secret.role;
-    const sub = dead ? '<span class="player-card-state">Éliminé</span>'
-      : `<span class="live-card-sub">${c.name}${live.showRoles ? ' · ' + LIVE_ROLE_NAME[role] : ''}</span>`;
+    const sub = dead ? '<span class="player-card-state">Éliminé</span>' : '';
+    const roleCls = live.showRoles ? ` role-${role}` : '';
     return `<button type="button" class="player-card${dead ? ' dead' : ''}" onclick="liveTogglePlayer('${p.uid}')" aria-label="${liveEsc(p.name)}${dead ? ', éliminé' : ', toucher pour éliminer'}">
       <span class="player-card-svg">${crewSVGc(c.hex, live.showRoles ? role : 'crewmate', 6)}</span>
-      <span class="player-card-text"><span class="player-card-name">${liveEsc(p.name)}</span>${sub}</span>
+      <span class="player-card-text"><span class="player-card-name${roleCls}">${liveEsc(p.name)}</span>${sub}</span>
       ${pulseSVG(dead, i)}
     </button>`;
   }).join('');
@@ -952,6 +1036,7 @@ function liveRenderHostGame() {
         <div class="quest-progress-bar"><div class="quest-progress-bar-fill" style="width:${pct}%"></div></div>
         <span class="quest-progress-text">${done} / ${target}</span>
       </div>
+      ${meetingAlert}
       ${angelAlert}
       <div class="live-game-body">
         <div class="live-left-col">
@@ -959,7 +1044,7 @@ function liveRenderHostGame() {
           <div class="tracker-row">
             ${tool('tool-buzz', ICON_BUZZ, 'Buzz', `<div class="tracker-circles">${circle('buzz-1', 'Buzz 1')}${circle('buzz-2', 'Buzz 2')}${circle('buzz-3', 'Buzz 3')}</div>`)}
             ${g.sheriff ? tool('tool-sheriff', ICON_BULLET, 'Balle du Sheriff', `<div class="tracker-circles">${circle('sheriff', 'Balle du Sheriff')}</div>`) : ''}
-            ${g.angel ? tool('tool-angel', ICON_HALO, "Bénédiction de l'Ange", `<div class="tracker-circles">${circle('angel', "Bénédiction de l'Ange")}</div>`) : ''}
+            ${angelToolHTML}
             ${sabotageHTML}
           </div>
         </div>
@@ -992,9 +1077,12 @@ function liveResultHTML(result) {
 const liveResultClass = result => (result && result.winner === 'crew' ? 'win' : result && result.winner === 'impostors' ? 'lose' : 'stop');
 function liveRevealHTML(reveal) {
   const items = Object.entries(reveal || {})
+    .filter(([, role]) => isImpostorRole(role))
     .map(([uid, role]) => ({ uid, role, p: (live.players || {})[uid] || { name: '?' } }))
     .sort((a, b) => LIVE_ROLE_ORDER.indexOf(a.role) - LIVE_ROLE_ORDER.indexOf(b.role) || String(a.p.name).localeCompare(String(b.p.name), 'fr'));
-  return `<div class="live-reveal-list">${items.map(({ role, p }) => `<div class="live-reveal-item">
+  if (!items.length) return '';
+  return `<div class="live-reveal-head">${items.length > 1 ? 'Les Impostors' : "L'Impostor"}</div>
+    <div class="live-reveal-list">${items.map(({ role, p }) => `<div class="live-reveal-item">
       <i style="background:${liveColor(p.color).hex}"></i><span>${liveEsc(p.name)}</span>
       <span class="live-reveal-role ${role}">${LIVE_ROLE_NAME[role] || ''}</span></div>`).join('')}</div>`;
 }
@@ -1025,7 +1113,7 @@ function livePlayerShell(body) {
   const me = live.players && live.db ? live.players[live.db.uid] : null;
   const chip = me && me.color != null ? liveChipHTML({ ...me, uid: live.db.uid }, false) : '';
   document.getElementById('tab-player').innerHTML = `<div class="player-shell">
-    <div class="player-topbar"><span class="player-brand">AMONG US</span>${chip}${themeToggleHTML()}</div>
+    <div class="player-topbar">${chip}${themeToggleHTML()}</div>
     ${body}
   </div>`;
 }
@@ -1124,8 +1212,20 @@ function livePlayerOnMeta(prev) {
     }).catch(() => {});
   }
   if (st !== 'ended' && live.reveal) live.reveal = null;
-  if (st === 'playing' && was !== 'playing') { live.revealed = false; live.powerSent = false; requestWakeLock(); }
-  if (st !== 'playing' && was === 'playing') releaseWakeLock();
+  if (st === 'playing' && was !== 'playing') { live.revealed = false; live.powerSent = false; live.lastMeetingAt = 0; live.meetingDismissedAt = 0; requestWakeLock(); }
+  if (st !== 'playing' && was === 'playing') {
+    releaseWakeLock();
+    if (typeof mgClose === 'function') mgClose();
+    liveHideMeetingOverlay();
+  }
+  const mt = live.meta && live.meta.meeting;
+  if (st === 'playing' && mt && mt.at && mt.at !== live.lastMeetingAt) {
+    live.lastMeetingAt = mt.at;
+    live.meetingDismissedAt = 0;
+    if (typeof mgClose === 'function') mgClose();
+    livePlayMeetingSound(mt.type);
+  }
+  if (!mt) liveHideMeetingOverlay();
   const miss = live.meta && live.meta.sabotageMiss;
   if (miss && live.sabotageAt && miss > live.sabotageAt) {
     live.sabotageAt = 0;
@@ -1151,9 +1251,95 @@ function livePlayerRender() {
   if (m.status === 'lobby') return livePlayerShell(livePlayerLobbyHTML(me));
   if (m.status === 'playing') {
     if (!live.mySecret) return livePlayerMsg('Une partie est en cours sans toi. Attends la suivante.', false);
-    return livePlayerShell(livePlayerGameHTML(me));
+    livePlayerShell(livePlayerGameHTML(me));
+    liveSyncMeetingOverlay();
+    liveSyncGhostTimer(me);
+    liveSyncBuzzCdTimer(me);
+    return;
   }
+  clearInterval(live.ghostLoop); live.ghostLoop = null;
+  clearInterval(live.buzzCdLoop); live.buzzCdLoop = null;
+  liveHideMeetingOverlay();
   livePlayerShell(livePlayerEndHTML());
+}
+
+function liveBuzzCooldownMs() {
+  const until = live.meta && live.meta.buzzCooldownUntil;
+  if (!until) return 0;
+  return Math.max(0, until - (live.db ? live.db.now() : Date.now()));
+}
+function liveSyncBuzzCdTimer(me) {
+  clearInterval(live.buzzCdLoop);
+  live.buzzCdLoop = null;
+  if (!me || me.alive === false || (live.meta && live.meta.meeting)) return;
+  if (liveBuzzCooldownMs() <= 0) return;
+  live.buzzCdLoop = setInterval(() => {
+    const ms = liveBuzzCooldownMs();
+    if (ms <= 0) {
+      clearInterval(live.buzzCdLoop);
+      live.buzzCdLoop = null;
+      livePlayerRender();
+      return;
+    }
+    const el = document.getElementById('live-buzz-cd');
+    if (el) el.textContent = liveFmtTime(ms);
+  }, 500);
+}
+
+function liveGhostWaitMs(me) {
+  if (!me || me.alive !== false || !me.deadAt) return 0;
+  return Math.max(0, me.deadAt + LIVE_GHOST_WAIT_MS - (live.db ? live.db.now() : Date.now()));
+}
+function liveSyncGhostTimer(me) {
+  clearInterval(live.ghostLoop);
+  live.ghostLoop = null;
+  if (liveGhostWaitMs(me) <= 0) return;
+  live.ghostLoop = setInterval(() => {
+    const cur = live.players && live.db ? live.players[live.db.uid] : null;
+    const ms = liveGhostWaitMs(cur);
+    if (ms <= 0) {
+      clearInterval(live.ghostLoop);
+      live.ghostLoop = null;
+      livePlayerRender();
+      return;
+    }
+    const el = document.getElementById('live-ghost-countdown');
+    if (el) el.textContent = liveFmtTime(ms);
+  }, 500);
+}
+
+function liveHideMeetingOverlay() {
+  const el = document.getElementById('meeting-overlay');
+  if (el) { el.classList.remove('open', 'buzz', 'report'); el.hidden = true; el.innerHTML = ''; }
+}
+function liveDismissMeetingOverlay() {
+  if (live.meta && live.meta.meeting) live.meetingDismissedAt = live.meta.meeting.at || 1;
+  liveHideMeetingOverlay();
+}
+function liveSyncMeetingOverlay() {
+  const el = document.getElementById('meeting-overlay');
+  if (!el) return;
+  const mt = live.meta && live.meta.status === 'playing' ? live.meta.meeting : null;
+  if (!mt || (mt.at && live.meetingDismissedAt === mt.at)) { liveHideMeetingOverlay(); return; }
+  const isBuzz = mt.type === 'buzz';
+  const caller = live.players && live.players[mt.by];
+  const col = liveColor(caller ? caller.color : null);
+  const who = caller ? liveEsc(caller.name) : 'Un joueur';
+  el.hidden = false;
+  el.className = `meeting-overlay open ${isBuzz ? 'buzz' : 'report'}`;
+  el.innerHTML = `
+    <div class="meeting-card" role="alertdialog" aria-modal="true">
+      <div class="meeting-kicker">${isBuzz ? 'EMERGENCY MEETING' : 'CORPS SIGNALÉ'}</div>
+      <div class="meeting-big-title">${isBuzz ? 'BUZZ !' : 'REPORT !'}</div>
+      <div class="meeting-caller">
+        ${crewSVGc(col.hex, 'crewmate', 6)}
+        <div>
+          <div class="meeting-caller-lbl">Déclenché par</div>
+          <div class="meeting-caller-name">${who}</div>
+        </div>
+      </div>
+      <button type="button" class="btn-chunky meeting-ok-btn" onclick="liveDismissMeetingOverlay()">Compris</button>
+    </div>`;
 }
 
 function livePlayerLobbyHTML(me) {
@@ -1176,60 +1362,104 @@ function livePlayerGameHTML(me) {
   const g = live.meta.game || {};
   const allies = (sec.allies || []).map(uid => {
     const p = live.players[uid];
-    return p ? `${liveEsc(p.name)} (${liveColor(p.color).name})` : '?';
+    return p ? liveEsc(p.name) : '?';
   });
   const secretCard = `<div class="secret-role-card${live.revealed ? ' revealed' : ''}" onclick="liveToggleSecret()" role="button" tabindex="0">
       <div class="secret-role-cover">
-        <div><strong>Ton rôle</strong><br><span>${live.revealed ? 'Touche pour le cacher' : 'Touche pour le voir, en cachette'}</span></div>
-        <span class="secret-role-pill">Secret</span>
+        <strong>Rôle</strong>
+        <span class="secret-role-pill">${live.revealed ? 'Cacher' : 'Voir'}</span>
       </div>
       <div class="secret-role-body">
         <div class="secret-role-hero">${crewSVGc(c.hex, role, 6)}<span class="secret-role-badge ${role}">${ROLE_LABEL[role]}</span></div>
-        <div class="secret-role-desc">${getRoleExplanation(role).replace('sur la tablette', 'sur le téléphone')}</div>
         ${allies.length ? `<div class="secret-allies">Complice${allies.length > 1 ? 's' : ''} : ${allies.join(', ')}</div>` : ''}
       </div>
     </div>`;
 
+  const mt = live.meta.meeting;
+  const inMeeting = !!mt;
+  const ghostWait = liveGhostWaitMs(me);
+  const waitingGhost = dead && ghostWait > 0;
+  const isGhost = dead && !waitingGhost;
+
   let power = '';
-  if (dead && isImpostorRole(role) && g.imp > 1) {
+  if (isGhost && isImpostorRole(role) && g.imp > 1) {
     const used = !!live.meta.sabotage;
     power = `<div class="player-power-box">
         <div class="player-power-title">Sabotage</div>
-        <div class="secret-role-desc">Efface 3 cases missions des Crewmates. Une fois par partie, jamais pendant un meeting.</div>
         ${used ? '<div class="secret-role-desc"><strong>Le sabotage a été utilisé.</strong></div>'
           : live.powerSent ? '<div class="secret-role-desc"><strong>Sabotage envoyé.</strong></div>'
-          : '<button type="button" class="btn-chunky small red" onclick="livePlayerSabotage()">Saboter</button>'}
+          : `<button type="button" class="btn-chunky small red" onclick="livePlayerSabotage()"${inMeeting ? ' disabled' : ''}>Saboter</button>`}
       </div>`;
   }
   if (dead && role === 'angel') {
     const others = Object.entries(live.players)
       .filter(([uid, p]) => uid !== live.db.uid && p.alive !== false)
       .sort((a, b) => String(a[1].name).localeCompare(String(b[1].name), 'fr'));
-    power = `<div class="player-power-box">
+    power = `<div class="player-power-box${waitingGhost ? ' angel-full' : ''}">
         <div class="player-power-title">Bénédiction de l'Ange</div>
-        <div class="secret-role-desc">Choisis un joueur : il sera protégé au prochain vote. Une seule fois.</div>
-        ${live.meta.angelUsed || live.powerSent ? '<div class="secret-role-desc"><strong>Bénédiction envoyée au maître du jeu.</strong></div>'
-          : `<div class="player-bless-grid">${others.map(([uid, p]) => `<button type="button" class="player-bless-btn" onclick="livePlayerBless('${uid}')">${liveEsc(p.name)}<br><small>${liveColor(p.color).name}</small></button>`).join('')}</div>`}
+        ${live.meta.angelUsed || live.powerSent ? '<div class="secret-role-desc"><strong>Bénédiction envoyée.</strong></div>'
+          : `<div class="player-bless-grid">${others.map(([uid, p]) => `<button type="button" class="player-bless-btn" onclick="livePlayerBless('${uid}')">${liveEsc(p.name)}</button>`).join('')}</div>`}
       </div>`;
   }
 
   const missions = (sec.missions || []).map(mi => {
     const done = liveTicked(live.myProgress, mi);
     const floor = MISSION_FLOOR_BY_ID[mi];
-    return `<div class="player-mission-card${done ? ' done' : ''}">
+    const mg = typeof liveMinigameFor === 'function' ? liveMinigameFor(mi) : null;
+    const floorLabel = floor === 'etage' ? 'Étage' : 'RDC';
+    const stateLabel = mg ? mg.title : (done ? 'Faite' : 'À faire');
+    const dis = inMeeting ? ' disabled' : '';
+    const btn = mg && !done
+      ? `<button type="button" class="player-mission-btn mg-play-btn" onclick="liveOpenMinigame(${mi})"${dis}>Jouer</button>`
+      : `<button type="button" class="player-mission-btn" onclick="livePlayerTick(${mi})"${dis}>${done ? 'Annuler' : 'Fait'}</button>`;
+    return `<div class="player-mission-card${done ? ' done' : ''}${mg ? ' is-mg' : ''}" data-mission="${mi}">
         <div class="player-mission-num ${floor}">N°${pad2(mi)}</div>
         <div class="player-mission-info">
-          <div class="player-mission-floor">${floor === 'etage' ? 'Étage' : 'RDC'}</div>
-          <div class="player-mission-state">${done ? 'Faite' : 'À faire'}</div>
+          <div class="player-mission-floor">${floorLabel}</div>
+          <div class="player-mission-state">${stateLabel}</div>
         </div>
-        <button type="button" class="player-mission-btn" onclick="livePlayerTick(${mi})">${done ? 'Annuler' : 'Fait'}</button>
+        ${btn}
       </div>`;
   }).join('');
 
+  let meetingBar = '';
+  if (mt) {
+    const caller = live.players[mt.by];
+    const who = caller ? liveEsc(caller.name) : 'un joueur';
+    meetingBar = `<div class="player-meeting-active ${mt.type === 'buzz' ? 'buzz' : 'report'}">
+      <strong>${mt.type === 'buzz' ? 'BUZZ' : 'REPORT'}</strong>
+      <span>${who}</span>
+    </div>`;
+  } else if (!dead) {
+    const tr = live.meta.trackers || {};
+    const buzzLeft = ['buzz-1', 'buzz-2', 'buzz-3'].filter(k => !tr[k]).length;
+    const iBuzzed = !!(live.meta.buzzBy && live.meta.buzzBy[live.db.uid]);
+    const buzzCd = liveBuzzCooldownMs();
+    const buzzDisabled = iBuzzed || buzzLeft <= 0 || buzzCd > 0;
+    const buzzText = !iBuzzed && buzzLeft > 0 && buzzCd > 0
+      ? `BUZZ · <b id="live-buzz-cd">${liveFmtTime(buzzCd)}</b>`
+      : 'BUZZ';
+    meetingBar = `<div class="player-meeting-bar">
+      <div class="meeting-action">
+        <button type="button" class="btn-chunky small player-report-btn" onclick="livePlayerMeeting('report')" aria-label="Report">${LIVE_ICON_MEGAPHONE}</button>
+        <span class="meeting-action-lbl">REPORT</span>
+      </div>
+      <div class="meeting-action">
+        <button type="button" class="btn-chunky small player-buzz-btn" onclick="livePlayerMeeting('buzz')" aria-label="Buzz"${buzzDisabled ? ' disabled' : ''}>${ICON_BUZZ}</button>
+        <span class="meeting-action-lbl">${buzzText}</span>
+      </div>
+    </div>`;
+  }
+
+  const deadBanner = waitingGhost
+    ? `<div class="player-dead-wait"><strong>Éliminé</strong><span class="dead-wait-timer">Fantôme dans <b id="live-ghost-countdown">${liveFmtTime(ghostWait)}</b></span></div>`
+    : (isGhost ? '<div class="player-ghost-banner"><strong>Fantôme</strong></div>' : '');
+
   return `${secretCard}
-    ${dead ? '<div class="player-ghost-banner"><strong>Tu es un fantôme</strong>Tu ne parles plus et tu ne votes plus, mais tu peux continuer tes missions.</div>' : ''}
+    ${deadBanner}
     ${power}
-    <div class="player-missions">${missions}</div>`;
+    ${waitingGhost ? '' : `<div class="player-missions${inMeeting ? ' meeting-locked' : ''}">${missions}</div>`}
+    ${meetingBar}`;
 }
 
 function livePlayerEndHTML() {
@@ -1243,33 +1473,67 @@ function livePlayerEndHTML() {
 }
 
 function liveToggleSecret() {
+  unlockAlarm();
   live.revealed = !live.revealed;
   livePlayerRender();
 }
 function livePlayerTick(m) {
-  if (!live.meta || live.meta.status !== 'playing') return;
+  unlockAlarm();
+  const me = live.players && live.db ? live.players[live.db.uid] : null;
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0) return;
   const path = `rooms/${live.code}/progress/${live.db.uid}/m${m}`;
   if (liveTicked(live.myProgress, m)) { live.lastUntick = m; live.db.remove(path).catch(() => {}); }
   else live.db.set(path, true).catch(() => {});
 }
+async function livePlayerMeeting(type) {
+  unlockAlarm();
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting) return;
+  const isBuzz = type === 'buzz';
+  if (isBuzz && liveBuzzCooldownMs() > 0) return;
+  const ok = await appDialog({
+    title: isBuzz ? 'Déclencher un BUZZ ?' : 'Déclencher un REPORT ?',
+    message: '',
+    accent: isBuzz ? 'red' : 'orange',
+    okLabel: isBuzz ? 'BUZZ' : 'REPORT',
+    cancelLabel: 'Annuler',
+  });
+  if (!ok || !live.meta || live.meta.status !== 'playing' || live.meta.meeting) return;
+  try {
+    await live.db.set(`rooms/${live.code}/actions/meeting`, { type, by: live.db.uid, at: live.db.now() });
+  } catch {
+    liveToast(isBuzz ? 'Buzz impossible.' : 'Meeting déjà en cours.');
+  }
+}
+function liveOpenMinigame(m) {
+  const me = live.players && live.db ? live.players[live.db.uid] : null;
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0 || typeof mgOpen !== 'function') return;
+  mgOpen(m, () => liveCompleteMinigame(m));
+}
+function liveCompleteMinigame(m) {
+  const me = live.players && live.db ? live.players[live.db.uid] : null;
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0) return;
+  live.db.set(`rooms/${live.code}/progress/${live.db.uid}/m${m}`, true).catch(() => {});
+  liveToast(`Mission N°${pad2(m)} validée !`);
+}
 async function livePlayerSabotage() {
-  const ok = await appDialog({ title: 'Saboter ?', message: '3 cases missions des Crewmates vont être effacées. Une seule fois par partie.', accent: 'red', okLabel: 'Saboter', cancelLabel: 'Annuler' });
-  if (!ok) return;
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting) return;
+  const ok = await appDialog({ title: 'Saboter ?', message: '', accent: 'red', okLabel: 'Saboter', cancelLabel: 'Annuler' });
+  if (!ok || live.meta.meeting) return;
   live.sabotageAt = live.db.now();
   try {
     await live.db.set(`rooms/${live.code}/actions/sabotage`, { by: live.db.uid, at: live.sabotageAt });
     live.powerSent = true;
-  } catch { live.sabotageAt = 0; liveToast('Le sabotage a déjà été utilisé.'); }
+  } catch { live.sabotageAt = 0; liveToast('Sabotage déjà utilisé.'); }
   livePlayerRender();
 }
 async function livePlayerBless(uid) {
   const p = live.players[uid];
-  const ok = await appDialog({ title: 'Bénir ce joueur ?', message: `${p ? p.name : 'Ce joueur'} sera protégé au prochain vote.`, accent: 'purple', okLabel: 'Bénir', cancelLabel: 'Annuler' });
+  const ok = await appDialog({ title: `Bénir ${p ? p.name : 'ce joueur'} ?`, message: '', accent: 'purple', okLabel: 'Bénir', cancelLabel: 'Annuler' });
   if (!ok) return;
   try {
     await live.db.set(`rooms/${live.code}/actions/angelBlessing`, { by: live.db.uid, target: uid, at: live.db.now() });
     live.powerSent = true;
-  } catch { liveToast('La bénédiction a déjà été utilisée.'); }
+  } catch { liveToast('Bénédiction déjà utilisée.'); }
   livePlayerRender();
 }
 async function livePlayerQuit() {
@@ -1286,7 +1550,7 @@ async function livePlayerQuit() {
 // DÉMARRAGE : ?join=CODE#k=CLÉ (téléphone) ou ?salon=CODE (tablette rechargée)
 // ═══════════════════════════════════════════════════
 (function liveBoot() {
-  if (IS_PRINT_FRAME) return;
+  if (IS_PRINT_FRAME || (typeof IS_DEV_FRAME !== 'undefined' && IS_DEV_FRAME)) return;
   const join = URL_PARAMS.get('join'), salon = URL_PARAMS.get('salon');
   // La clé du salon est gardée pour cet onglet, puis retirée de l'adresse
   const hk = /^#k=([A-Za-z0-9_-]{22})$/.exec(location.hash);

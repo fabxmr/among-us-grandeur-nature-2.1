@@ -97,6 +97,7 @@ function rgbToHex(r, g, b) {
 // rien d'autre. (Le style neon d'origine a ete retire le 2026-11-03.)
 const URL_PARAMS = new URLSearchParams(location.search);
 const IS_PRINT_FRAME = URL_PARAMS.has('apercu');
+const IS_DEV_FRAME = URL_PARAMS.has('dev');
 const INK = '#141a26';
 const pad2 = n => String(n).padStart(2, '0');
 
@@ -938,6 +939,7 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   syncThemeSwitches();
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  if (typeof devSyncFramesTheme === 'function') devSyncFramesTheme();
 }
 function toggleTheme() {
   setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -1556,6 +1558,7 @@ function appDialog({ title = 'Among Us', message = '', accent = 'blue', okLabel 
   card.className = 'app-dialog-card ' + accent;
   titleEl.textContent = title;
   msgEl.textContent = message;
+  msgEl.style.display = message ? '' : 'none';
   okBtn.textContent = okLabel;
   okBtn.className = 'btn-chunky small ' + accent;
   if (cancelLabel) {
@@ -2222,10 +2225,10 @@ moveLivretToImpressions();
 if (IS_PRINT_FRAME) {
   bootPrintFrame();
 } else {
-  enterFullscreenOnFirstClick();
+  if (!IS_DEV_FRAME) enterFullscreenOnFirstClick();
   renderModeButtons();
   renderThemeSwitches();
-  renderAccueilScene();
+  if (!IS_DEV_FRAME) renderAccueilScene();
   applyGameMode();
   buildPancartesPrintPages();
   initTrackers();

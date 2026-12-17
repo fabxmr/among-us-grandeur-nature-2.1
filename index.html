@@ -95,6 +95,7 @@
 <div class="section active" id="tab-accueil">
   <div class="accueil-sky">
     <div class="accueil-top">
+      <button type="button" class="dev-entry-btn" onclick="devOpen()" title="Simuler une partie complète en solo">Mode dév</button>
       <div class="theme-slot" data-theme-switch></div>
     </div>
     <!-- Ciel animé : étoiles qui scintillent, équipier éjecté qui dérive -->
@@ -498,6 +499,7 @@
 ════════════════════════════════════════════════════ -->
 <div class="section" id="tab-live"></div>
 <div class="section" id="tab-player"></div>
+<div class="section" id="tab-dev"></div>
 
 <!-- Choix du nombre de joueurs au clic sur Jouer -->
 <div class="play-mode-modal" id="play-mode-modal" style="display:none">
@@ -544,10 +546,18 @@
   </div>
 </div>
 
+<!-- Modale mini-jeu téléphone (hors #tab-player pour ne pas être coupée par les mises à jour) -->
+<div class="mg-modal" id="mg-modal" hidden></div>
+
+<!-- Alerte plein écran Buzz / Report diffusée à tous les joueurs -->
+<div class="meeting-overlay" id="meeting-overlay" hidden></div>
+
 <script src="app.js"></script>
+<script src="minigames.js"></script>
 <script src="live.js"></script>
+<script src="dev.js"></script>
 <script>
-  if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('apercu')) {
+  if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('apercu') && !new URLSearchParams(location.search).has('dev')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     });

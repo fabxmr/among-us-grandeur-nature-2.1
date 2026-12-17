@@ -20,9 +20,15 @@
 
 /* ── Mode plein écran pour salon MJ et écran téléphone ────────────── */
 body.in-live nav.tabs,
-body.in-player nav.tabs { display: none !important; }
+body.in-player nav.tabs,
+body.in-dev nav.tabs { display: none !important; }
+body.in-dev #tab-dev { max-width: none; padding: 12px 16px 18px; }
 body.in-live #tab-live { max-width: 1400px; padding: 18px 20px 28px; }
-body.in-player #tab-player { max-width: 520px; padding: 16px 14px 36px; }
+body.in-player { height: 100vh; height: 100dvh; overflow: hidden; }
+body.in-player #tab-player {
+  max-width: 520px; height: 100%; padding: 10px 12px 12px;
+  display: flex; flex-direction: column; overflow: hidden;
+}
 
 /* ── Salon d'attente MJ (tablette) ────────────────────────────────── */
 .live-shell { display: grid; gap: 16px; }
@@ -163,9 +169,9 @@ body.in-player #tab-player { max-width: 520px; padding: 16px 14px 36px; }
 .end-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 18px; }
 
 /* ── Interface téléphone joueur (?join=CODE) ──────────────────────── */
-.player-shell { display: flex; flex-direction: column; gap: 14px; }
+.player-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .player-topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .player-brand { font: 700 22px 'Fredoka', sans-serif; letter-spacing: .04em; }
 .player-card-box {
@@ -187,23 +193,22 @@ body.in-player #tab-player { max-width: 520px; padding: 16px 14px 36px; }
 
 /* Carte de rôle secrète sur téléphone (masquée par défaut) */
 .secret-role-card {
-  border: 4px solid var(--ink); border-radius: 20px; overflow: hidden;
-  background: var(--card); box-shadow: 0 5px 0 var(--ink); cursor: pointer;
+  flex: none; border: 4px solid var(--ink); border-radius: 18px; overflow: hidden;
+  background: var(--card); box-shadow: 0 4px 0 var(--ink); cursor: pointer;
 }
 .secret-role-cover {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 16px; background: var(--nav-bg); color: #fff;
+  padding: 10px 14px; background: var(--nav-bg); color: #fff;
 }
 .secret-role-cover strong { font: 700 18px 'Fredoka', sans-serif; }
-.secret-role-cover span { font: 700 12px 'Nunito', sans-serif; opacity: .82; }
 .secret-role-pill {
-  padding: 4px 12px; border: 3px solid var(--ink); border-radius: 10px;
+  padding: 3px 12px; border: 3px solid var(--ink); border-radius: 10px;
   background: var(--yellow); color: #141a26; font: 700 13px 'Fredoka', sans-serif;
 }
-.secret-role-body { padding: 16px; display: none; }
-.secret-role-card.revealed .secret-role-body { display: flex; flex-direction: column; gap: 10px; }
-.secret-role-hero { display: flex; align-items: center; gap: 14px; }
-.secret-role-hero svg { width: 68px; height: 80px; flex: none; }
+.secret-role-body { padding: 10px 14px; display: none; }
+.secret-role-card.revealed .secret-role-body { display: flex; flex-direction: column; gap: 8px; }
+.secret-role-hero { display: flex; align-items: center; gap: 12px; }
+.secret-role-hero svg { width: 48px; height: 56px; flex: none; }
 .secret-role-badge {
   display: inline-block; padding: 3px 12px; border: 3px solid var(--ink); border-radius: 10px;
   color: #fff; text-shadow: var(--ol-sm); font: 700 17px 'Fredoka', sans-serif;
@@ -214,54 +219,71 @@ body.in-player #tab-player { max-width: 520px; padding: 16px 14px 36px; }
 .secret-role-badge.sheriff  { background: var(--yellow); }
 .secret-role-badge.engineer { background: var(--cyan); }
 .secret-role-badge.angel    { background: var(--lilac); }
-.secret-role-desc { font: 700 14.5px/1.4 'Nunito', sans-serif; color: var(--text); margin-top: 4px; }
+.secret-role-desc { font: 700 13.5px/1.35 'Nunito', sans-serif; color: var(--text); margin-top: 2px; }
 .secret-allies {
-  padding: 8px 12px; border: 3px solid var(--ink); border-radius: 12px;
+  padding: 6px 10px; border: 3px solid var(--ink); border-radius: 10px;
   background: #ff4d5e24; font: 800 14px 'Nunito', sans-serif;
 }
 
-/* Bandeau Fantôme sur téléphone */
-.player-ghost-banner {
-  padding: 12px 14px; border: 4px solid var(--ink); border-radius: 16px;
-  background: #9b6bff2b; font: 700 14.5px/1.4 'Nunito', sans-serif;
+/* Bandeau Éliminé (attente 3 min) et Fantôme sur téléphone */
+.player-dead-wait {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border: 4px solid var(--ink); border-radius: 16px;
+  background: #ff4d5e24;
 }
-.player-ghost-banner strong { display: block; font: 700 18px 'Fredoka', sans-serif; color: var(--kw-purple); margin-bottom: 2px; }
+.player-dead-wait strong { font: 700 17px 'Fredoka', sans-serif; color: var(--kw-red); }
+.dead-wait-timer { font: 700 14px 'Nunito', sans-serif; color: var(--text); }
+.dead-wait-timer b { font: 700 17px 'Fredoka', sans-serif; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.player-ghost-banner {
+  flex: none; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px;
+  background: #9b6bff2b; font: 700 13px/1.3 'Nunito', sans-serif;
+}
+.player-ghost-banner strong { display: block; font: 700 15.5px 'Fredoka', sans-serif; color: var(--kw-purple); margin-bottom: 1px; }
 
 /* Missions individuelles sur téléphone */
-.player-missions { display: flex; flex-direction: column; gap: 10px; }
+.player-missions {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+}
 .player-mission-card {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; background: var(--card); border: 4px solid var(--ink); border-radius: 18px;
-  box-shadow: 0 4px 0 var(--ink); transition: background .2s;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; background: var(--card); border: 4px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 3px 0 var(--ink); transition: background .2s;
 }
 .player-mission-card.done { background: #d9f7dc; }
 [data-theme="dark"] .player-mission-card.done { background: #1a3727; }
 .player-mission-num {
-  flex: none; min-width: 62px; height: 42px; display: grid; place-items: center;
-  border: 3px solid var(--ink); border-radius: 12px;
-  color: #fff; text-shadow: var(--ol-sm); font: 700 18px 'Fredoka', sans-serif;
+  flex: none; min-width: 56px; height: 38px; display: grid; place-items: center;
+  border: 3px solid var(--ink); border-radius: 11px;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 17px 'Fredoka', sans-serif;
 }
 .player-mission-num.etage { background: var(--E); }
 .player-mission-num.rdc   { background: var(--R); }
 .player-mission-info { flex: 1; min-width: 0; }
-.player-mission-floor { font: 800 12px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.player-mission-state { font: 700 15px 'Fredoka', sans-serif; }
+.player-mission-floor { font: 800 11px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.player-mission-state { font: 700 14.5px 'Fredoka', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-mission-btn {
-  flex: none; padding: 9px 14px; border: 3px solid var(--ink); border-radius: 12px;
+  flex: none; padding: 8px 13px; border: 3px solid var(--ink); border-radius: 11px;
   background: var(--green); color: #fff; text-shadow: var(--ol-sm);
-  font: 700 15px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink);
+  font: 700 14.5px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink);
 }
 .player-mission-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.player-mission-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 0 3px 0 var(--ink); }
 .player-mission-card.done .player-mission-btn { background: var(--box); color: var(--muted); text-shadow: none; }
+.player-missions.meeting-locked { opacity: .42; filter: grayscale(.85); pointer-events: none; transition: opacity .18s, filter .18s; }
 
 /* Pouvoir spécial fantôme sur téléphone (Sabotage / Ange) */
 .player-power-box {
-  display: flex; flex-direction: column; gap: 10px;
-  padding: 14px; background: var(--card); border: 4px solid var(--ink); border-radius: 18px;
-  box-shadow: 0 4px 0 var(--ink);
+  flex: none; display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 12px; background: var(--card); border: 4px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 3px 0 var(--ink);
 }
-.player-power-title { font: 700 17px 'Fredoka', sans-serif; }
-.player-bless-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.player-power-title { font: 700 15.5px 'Fredoka', sans-serif; }
+.player-power-box.angel-full { flex: 1; min-height: 0; }
+.player-power-box.angel-full .player-bless-grid { flex: 1; max-height: none; align-content: start; }
+.player-bless-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  max-height: 150px; overflow-y: auto; padding-right: 2px;
+}
 .player-bless-btn {
   padding: 8px 10px; border: 3px solid var(--ink); border-radius: 12px;
   background: var(--box); font: 700 14px 'Fredoka', sans-serif; text-align: left;
@@ -301,6 +323,13 @@ body.in-player #tab-player { max-width: 520px; padding: 16px 14px 36px; }
 .live-msg { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; font: 700 16px/1.4 'Nunito', sans-serif; }
 .live-msg p { margin: 0; }
 .live-card-sub { font: 700 12px 'Nunito', sans-serif; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Couleur du prénom quand « Voir les rôles » est activé sur la tablette MJ */
+.player-card .player-card-name.role-impostor { color: var(--kw-red); }
+.player-card .player-card-name.role-vampire  { color: var(--kw-vampire); }
+.player-card .player-card-name.role-sheriff  { color: var(--kw-yellow); }
+.player-card .player-card-name.role-engineer { color: var(--kw-cyan); }
+.player-card .player-card-name.role-angel    { color: var(--kw-purple); }
+.player-card .player-card-name.role-crewmate { color: var(--kw-green); }
 .live-form-hint { margin: -4px 0 0; font: 700 13px/1.35 'Nunito', sans-serif; color: var(--muted); }
 .live-form-error { margin: 0; font: 800 14px 'Nunito', sans-serif; color: var(--kw-red); }
 .live-wait { display: flex; flex-direction: column; gap: 14px; }
@@ -310,7 +339,394 @@ body.in-player #tab-player { max-width: 520px; padding: 16px 14px 36px; }
 .live-wait-note { margin: 12px 20px 0; color: var(--muted); }
 .live-shell.live-end { justify-items: center; padding-top: 3vh; }
 .end-card.stop .quest-victory-title { background: var(--R); }
-.player-shell > .end-card { width: 100%; }
-.player-topbar .live-chip { margin-left: auto; max-width: 52%; overflow: hidden; }
+.player-shell > .end-card { width: 100%; margin: auto 0; }
+.player-shell > .end-card .live-reveal-list { max-height: 36vh; overflow-y: auto; }
+.live-reveal-head {
+  margin-top: 14px; font: 800 12px 'Nunito', sans-serif; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--muted); text-align: center;
+}
+.player-topbar .live-chip { margin-right: auto; max-width: 70%; overflow: hidden; }
+.player-topbar .theme-switch { margin-left: auto; }
 .player-topbar .live-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.angel-blessed-tag {
+  padding: 2px 8px; border: 2px solid var(--ink); border-radius: 8px;
+  background: #9b6bff2b; color: var(--kw-purple); font: 800 12px 'Nunito', sans-serif;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .end-card .end-actions { margin-top: 18px; }
+
+/* ── Mini-jeux téléphone (minigames.js) ─────────────────────────── */
+.player-mission-btn.mg-play-btn { background: var(--R); }
+.mg-modal {
+  position: fixed; inset: 0; z-index: 1150;
+  display: grid; place-items: center; padding: 14px;
+  background: rgba(14, 20, 34, .72); backdrop-filter: blur(4px);
+}
+.mg-modal[hidden] { display: none; }
+.mg-card {
+  width: min(440px, 100%); max-height: 92vh; overflow-y: auto;
+  background: var(--card); border: 4px solid var(--ink); border-radius: 22px;
+  box-shadow: 0 8px 0 var(--ink); display: flex; flex-direction: column;
+}
+.mg-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-bottom: 4px solid var(--ink); background: var(--box);
+}
+.mg-num {
+  flex: none; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 10px;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 16px 'Fredoka', sans-serif;
+}
+.mg-num.etage { background: var(--E); }
+.mg-num.rdc   { background: var(--R); }
+.mg-head-info { flex: 1; min-width: 0; }
+.mg-title { font: 700 18px/1.15 'Fredoka', sans-serif; }
+.mg-hint  { font: 700 13px/1.3 'Nunito', sans-serif; color: var(--muted); margin-top: 2px; }
+.mg-close {
+  flex: none; width: 38px; height: 38px; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--card); color: var(--text); font: 700 24px/1 'Fredoka', sans-serif;
+  box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+}
+.mg-close:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.mg-body { position: relative; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.mg-status {
+  text-align: center; padding: 6px 12px; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--box); font: 700 15px 'Fredoka', sans-serif;
+}
+.mg-win-banner {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: rgba(79, 209, 90, .92); color: #fff; text-shadow: var(--ol-sm);
+  font: 700 28px 'Fredoka', sans-serif; letter-spacing: .04em;
+  animation: mgPop .22s ease-out;
+}
+@keyframes mgPop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* 1. Fils électriques */
+.mg-wires-stage {
+  position: relative; display: flex; justify-content: space-between; align-items: stretch;
+  padding: 10px 6px; min-height: 236px; border: 3px solid var(--ink); border-radius: 16px;
+  background: #1b2436;
+}
+.mg-wires-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mg-wires-col { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.mg-wire-plug {
+  width: 68px; height: 46px; padding: 0; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--w); box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+  display: grid; place-items: center; transition: transform .12s, box-shadow .12s;
+}
+.mg-wire-plug span { width: 22px; height: 12px; border: 2px solid var(--ink); border-radius: 4px; background: rgba(255,255,255,.5); }
+.mg-wire-plug.sel { transform: scale(1.09); box-shadow: 0 0 0 4px #fff, 0 4px 0 var(--ink); }
+.mg-wire-plug.done { opacity: .9; cursor: default; }
+.mg-wire-plug.err { animation: mgShake .3s; }
+@keyframes mgShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* 2. Séquence réacteur (Simon) */
+.mg-simon-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  padding: 12px; border: 3px solid var(--ink); border-radius: 16px; background: #182334;
+}
+.mg-simon-pad {
+  aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 14px;
+  background: #2b3c57; box-shadow: 0 4px 0 var(--ink); cursor: pointer;
+  transition: background .12s, transform .1s;
+}
+.mg-simon-pad.lit { background: #44d4ff; box-shadow: 0 0 18px #44d4ff, 0 4px 0 var(--ink); transform: scale(.96); }
+.mg-simon-pad.ok  { background: var(--green); transform: scale(.95); }
+.mg-simon-pad.err { background: var(--red); animation: mgShake .3s; }
+
+/* 3. Suite 1 à 10 */
+.mg-num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.mg-num-btn {
+  aspect-ratio: 1; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--box); color: var(--text); font: 700 22px 'Fredoka', sans-serif;
+  box-shadow: 0 4px 0 var(--ink); cursor: pointer;
+}
+.mg-num-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.mg-num-btn.done { background: var(--green); color: #fff; text-shadow: var(--ol-sm); }
+.mg-num-btn.err  { background: var(--red); color: #fff; animation: mgShake .3s; }
+
+/* 4. Calibrage moteur */
+.mg-cal-list { display: flex; flex-direction: column; gap: 12px; }
+.mg-cal-row { display: flex; align-items: center; gap: 10px; opacity: .5; transition: opacity .15s; }
+.mg-cal-row.active, .mg-cal-row.done { opacity: 1; }
+.mg-cal-track {
+  position: relative; flex: 1; height: 34px; border: 3px solid var(--ink); border-radius: 12px;
+  background: #1b2436; overflow: hidden;
+}
+.mg-cal-zone {
+  position: absolute; top: 0; bottom: 0; background: #4fd15a88;
+  border-left: 3px solid var(--green); border-right: 3px solid var(--green);
+}
+.mg-cal-cursor {
+  position: absolute; top: 2px; bottom: 2px; width: 12px; left: 50%; transform: translateX(-50%);
+  border: 2px solid var(--ink); border-radius: 6px; background: var(--yellow);
+}
+.mg-cal-row.done .mg-cal-cursor { background: var(--green); }
+.mg-cal-row.err .mg-cal-track { background: #6b1d28; animation: mgShake .3s; }
+.mg-cal-led {
+  width: 22px; height: 22px; border: 3px solid var(--ink); border-radius: 50%; background: var(--box);
+}
+.mg-cal-row.done .mg-cal-led { background: var(--green); }
+.mg-cal-btn { width: 100%; padding: 14px; font-size: 20px; touch-action: manipulation; }
+
+/* 5. Scanner biométrique */
+.mg-scan-wrap { display: grid; place-items: center; padding: 10px 0; }
+.mg-scan-pad {
+  position: relative; width: 186px; height: 186px; border: 4px solid var(--ink); border-radius: 50%;
+  background: #182334; box-shadow: 0 6px 0 var(--ink); cursor: pointer;
+  display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none;
+  overflow: hidden;
+}
+.mg-scan-ring { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); transform: rotate(-90deg); }
+.mg-scan-bg { fill: none; stroke: #2b3c57; stroke-width: 12; }
+.mg-scan-fg { fill: none; stroke: #44d4ff; stroke-width: 12; stroke-linecap: round; }
+.mg-scan-pad.holding .mg-scan-fg { stroke: var(--green); }
+.mg-scan-beam {
+  position: absolute; left: 16%; right: 16%; height: 4px; border-radius: 4px;
+  background: #44d4ff; box-shadow: 0 0 12px #44d4ff; opacity: 0;
+}
+.mg-scan-pad.holding .mg-scan-beam { opacity: 1; animation: mgBeam 1.2s ease-in-out infinite alternate; }
+@keyframes mgBeam { from { top: 24%; } to { top: 74%; } }
+.mg-scan-pct { position: relative; z-index: 2; color: #fff; font: 700 32px 'Fredoka', sans-serif; }
+
+/* 6. Code de sécurité */
+.mg-code-top { display: flex; align-items: center; gap: 12px; }
+.mg-postit {
+  flex: none; padding: 8px 14px; border: 3px solid var(--ink); border-radius: 10px;
+  background: var(--yellow); color: #141a26; transform: rotate(-2deg);
+  box-shadow: 0 3px 0 var(--ink); text-align: center;
+}
+.mg-postit small { display: block; font: 800 10px 'Nunito', sans-serif; letter-spacing: .12em; }
+.mg-postit strong { font: 700 22px 'Fredoka', sans-serif; letter-spacing: .08em; }
+.mg-lcd {
+  flex: 1; padding: 12px 10px; border: 3px solid var(--ink); border-radius: 12px;
+  background: #14251e; color: #5ef27c; text-align: center;
+  font: 700 24px 'Fredoka', sans-serif; letter-spacing: .1em;
+}
+.mg-lcd.err { background: #4a1520; color: #ff7a88; animation: mgShake .3s; }
+.mg-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mg-key {
+  padding: 12px 0; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--box); color: var(--text); font: 700 20px 'Fredoka', sans-serif;
+  box-shadow: 0 4px 0 var(--ink); cursor: pointer;
+}
+.mg-key:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+.mg-key.act { background: var(--red); color: #fff; text-shadow: var(--ol-sm); }
+.mg-key.ok  { background: var(--green); color: #fff; text-shadow: var(--ol-sm); }
+
+/* 7. Débris spatiaux */
+.mg-radar {
+  position: relative; height: 250px; border: 4px solid var(--ink); border-radius: 16px;
+  background: radial-gradient(circle at center, #1b362d 0%, #101d1c 100%);
+  overflow: hidden; touch-action: none;
+}
+.mg-radar-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(94,242,124,.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(94,242,124,.14) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.mg-rock {
+  position: absolute; width: 52px; height: 52px; transform: translate(-50%, -50%);
+  border: 3px solid var(--ink); border-radius: 42% 58% 48% 52% / 55% 42% 58% 45%;
+  background: radial-gradient(circle at 35% 35%, #ff9b42, #d44d2a);
+  box-shadow: 0 3px 0 var(--ink); cursor: pointer; touch-action: manipulation;
+}
+.mg-rock.pop { transform: translate(-50%, -50%) scale(1.4); opacity: 0; background: var(--yellow); transition: transform .16s, opacity .16s; }
+
+/* 8. Propulseurs (sliders) */
+.mg-sl-list { display: flex; flex-direction: column; gap: 14px; }
+.mg-sl-row { display: flex; align-items: center; gap: 10px; }
+.mg-sl-lbl { width: 28px; font: 700 16px 'Fredoka', sans-serif; color: var(--muted); }
+.mg-sl-wrap { position: relative; flex: 1; height: 38px; display: flex; align-items: center; }
+.mg-sl-zone {
+  position: absolute; left: 42%; width: 16%; top: 4px; bottom: 4px;
+  border: 2px dashed var(--green); border-radius: 8px; background: #4fd15a2e; pointer-events: none;
+}
+.mg-sl-input {
+  position: relative; z-index: 1; width: 100%; height: 14px; margin: 0;
+  accent-color: var(--R); cursor: pointer;
+}
+.mg-sl-row.ok .mg-sl-input { accent-color: var(--green); }
+.mg-sl-led { width: 20px; height: 20px; flex: none; border: 3px solid var(--ink); border-radius: 50%; background: var(--box); }
+.mg-sl-row.ok .mg-sl-led { background: var(--green); }
+
+/* ── Mode Développeur (Simulateur de partie, dev.js) ────────────── */
+.dev-shell { display: flex; flex-direction: column; gap: 10px; min-height: calc(100vh - 30px); }
+.dev-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; background: var(--card); border: 4px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.dev-brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dev-badge {
+  padding: 3px 10px; border: 3px solid var(--ink); border-radius: 9px;
+  background: var(--purple); color: #fff; text-shadow: var(--ol-sm);
+  font: 700 13px 'Fredoka', sans-serif; letter-spacing: .06em;
+}
+.dev-title { font: 700 20px 'Fredoka', sans-serif; }
+.dev-room-tag {
+  padding: 3px 10px; border: 2px solid var(--ink); border-radius: 9px;
+  background: var(--box); color: var(--muted); font: 800 13px 'Nunito', sans-serif;
+}
+.dev-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dev-stepper {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px;
+  border: 3px solid var(--ink); border-radius: 12px; background: var(--box);
+  font: 700 14px 'Fredoka', sans-serif;
+}
+.dev-stepper button {
+  width: 28px; height: 28px; border: 2.5px solid var(--ink); border-radius: 8px;
+  background: var(--card); font: 700 18px/1 'Fredoka', sans-serif;
+}
+.dev-stepper span { min-width: 72px; text-align: center; }
+.dev-select {
+  height: 38px; padding: 0 10px; border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--box); color: var(--text); font: 700 14px 'Nunito', sans-serif; cursor: pointer;
+}
+.dev-views {
+  display: inline-flex; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--box);
+}
+.dev-view-btn {
+  padding: 6px 10px; border: 0; background: transparent; color: var(--muted);
+  font: 700 13px 'Fredoka', sans-serif;
+}
+.dev-view-btn + .dev-view-btn { border-left: 2px solid var(--ink); }
+.dev-view-btn.active { background: var(--R); color: #fff; text-shadow: var(--ol-sm); }
+
+.dev-roster-bar {
+  padding: 10px 14px; background: var(--card); border: 4px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; gap: 8px;
+}
+.dev-roster-label { font: 800 12px 'Nunito', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dev-roster-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.dev-p-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--box); font: 700 13.5px 'Fredoka', sans-serif;
+  transition: transform .08s, background .12s;
+}
+.dev-p-chip:hover { transform: translateY(-1px); }
+.dev-p-chip.active { background: var(--yellow); color: #141a26; box-shadow: 0 3px 0 var(--ink); }
+.dev-p-chip.dead { opacity: .62; }
+.dev-p-chip.dead .dev-p-name { text-decoration: line-through; }
+.dev-p-chip i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); flex: none; }
+.dev-p-role {
+  padding: 1px 6px; border: 2px solid var(--ink); border-radius: 6px;
+  color: #fff; font: 700 11px 'Fredoka', sans-serif;
+}
+.dev-p-role.crewmate { background: var(--green); }
+.dev-p-role.impostor { background: var(--red); }
+.dev-p-role.vampire  { background: var(--vampire); }
+.dev-p-role.sheriff  { background: var(--yellow); color: #141a26; }
+.dev-p-role.engineer { background: var(--cyan); }
+.dev-p-role.angel    { background: var(--lilac); }
+.dev-p-prog { font: 800 11.5px 'Nunito', sans-serif; color: var(--muted); }
+.dev-p-chip.active .dev-p-prog { color: #141a26; }
+.dev-closed-note { font: 700 14px 'Nunito', sans-serif; color: var(--muted); }
+
+.dev-stage {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 416px; gap: 14px; align-items: stretch;
+  min-height: calc(100vh - 205px);
+}
+.dev-stage[data-view="host"] { grid-template-columns: 1fr; }
+.dev-stage[data-view="host"] .dev-pane-phone { display: none; }
+.dev-stage[data-view="phone"] { grid-template-columns: 1fr; justify-items: center; }
+.dev-stage[data-view="phone"] .dev-pane-host { display: none; }
+.dev-stage[data-view="phone"] .dev-pane-phone { width: min(440px, 100%); }
+@media (max-width: 1020px) {
+  .dev-stage[data-view="split"] { grid-template-columns: 1fr; }
+  .dev-pane-host .dev-frame { min-height: 620px; }
+  .dev-phone-bezel { margin: 0 auto; width: min(410px, 100%); }
+}
+
+.dev-pane {
+  display: flex; flex-direction: column;
+  background: var(--card); border: 4px solid var(--ink); border-radius: 20px;
+  box-shadow: 0 5px 0 var(--ink); overflow: hidden;
+}
+.dev-pane-head {
+  padding: 8px 14px; border-bottom: 3px solid var(--ink); background: var(--box);
+  font: 700 14px 'Fredoka', sans-serif; color: var(--muted);
+}
+.dev-frame { width: 100%; flex: 1; min-height: 680px; border: 0; background: var(--bg); }
+.dev-phone-bezel { flex: 1; display: flex; flex-direction: column; background: var(--bg); }
+
+/* ── Buzz & Report (boutons joueur, bandeau MJ, alerte plein écran) ── */
+.player-meeting-bar { flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.meeting-action { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.meeting-action-lbl {
+  font: 700 13.5px 'Fredoka', sans-serif; letter-spacing: .06em; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.player-report-btn,
+.player-buzz-btn {
+  width: 100%; min-height: 54px; padding: 6px;
+}
+.player-report-btn .meeting-btn-icon,
+.player-buzz-btn .tool-icon { width: 38px; height: 32px; flex: none; display: block; }
+.player-report-btn {
+  background: #ff7a1a; color: #fff; text-shadow: var(--ol-sm);
+}
+.player-buzz-btn {
+  background: var(--red); color: #fff; text-shadow: var(--ol-sm);
+}
+.player-meeting-active {
+  flex: none; margin-top: auto;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border: 4px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+  font: 700 13.5px/1.3 'Nunito', sans-serif;
+}
+.player-meeting-active.buzz   { background: #ff4d5e33; }
+.player-meeting-active.report { background: #ff7a1a33; }
+.player-meeting-active strong { font: 700 16px 'Fredoka', sans-serif; }
+.player-meeting-active.buzz strong   { color: var(--kw-red); }
+.player-meeting-active.report strong { color: var(--kw-orange); }
+
+.live-meeting-alert {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border: 4px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 5px 0 var(--ink); color: #fff;
+}
+.live-meeting-alert.buzz   { background: var(--red); }
+.live-meeting-alert.report { background: #e86b15; }
+.live-meeting-alert-txt { display: flex; flex-direction: column; gap: 2px; }
+.live-meeting-alert-txt strong { font: 700 20px 'Fredoka', sans-serif; text-shadow: var(--ol-sm); letter-spacing: .03em; }
+.live-meeting-alert-txt span { font: 700 14.5px 'Nunito', sans-serif; }
+.live-meeting-alert .btn-chunky { background: #fff; color: #141a26; }
+
+.meeting-overlay {
+  position: fixed; inset: 0; z-index: 1250;
+  display: grid; place-items: center; padding: 18px;
+  background: rgba(10, 14, 24, .82); backdrop-filter: blur(5px);
+}
+.meeting-overlay[hidden] { display: none; }
+.meeting-card {
+  width: min(410px, 100%); padding: 22px 20px; text-align: center;
+  border: 5px solid var(--ink); border-radius: 26px;
+  box-shadow: 0 10px 0 var(--ink);
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  animation: mgPop .24s ease-out;
+}
+.meeting-overlay.buzz .meeting-card   { background: linear-gradient(180deg, #ff4d5e 0%, #c92136 100%); color: #fff; }
+.meeting-overlay.report .meeting-card { background: linear-gradient(180deg, #ff8b26 0%, #d95714 100%); color: #fff; }
+.meeting-kicker {
+  padding: 4px 14px; border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--yellow); color: #141a26;
+  font: 800 13px 'Fredoka', sans-serif; letter-spacing: .1em;
+}
+.meeting-big-title {
+  font: 700 44px/1 'Fredoka', sans-serif; color: #fff; text-shadow: var(--ol-lg); letter-spacing: .04em;
+}
+.meeting-caller {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 12px 16px; border: 4px solid var(--ink); border-radius: 18px;
+  background: var(--card); color: var(--text); text-align: left;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.meeting-caller svg { width: 58px; height: 68px; flex: none; }
+.meeting-caller-lbl { font: 800 11px 'Nunito', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meeting-caller-name { font: 700 22px/1.1 'Fredoka', sans-serif; }
+.meeting-caller-col { font: 700 13.5px 'Nunito', sans-serif; color: var(--muted); }
+.meeting-note { font: 700 15.5px/1.35 'Nunito', sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.meeting-ok-btn { width: 100%; background: #fff; color: #141a26; }

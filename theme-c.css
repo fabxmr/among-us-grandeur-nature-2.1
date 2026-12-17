@@ -203,7 +203,19 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
     radial-gradient(1.5px 1.5px at 92% 52%, #fffa 50%, transparent 51%),
     var(--sky);
 }
-.accueil-top { position: absolute; top: 16px; right: 16px; z-index: 4; }
+.accueil-top {
+  position: absolute; top: 16px; right: 16px; z-index: 4;
+  display: flex; align-items: center; gap: 10px;
+}
+.dev-entry-btn {
+  height: 36px; padding: 0 14px;
+  border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--card); color: var(--text);
+  box-shadow: 0 3px 0 var(--ink);
+  font: 700 13px 'Fredoka', sans-serif; letter-spacing: .04em;
+  transition: transform .08s, box-shadow .08s;
+}
+.dev-entry-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 /* Le titre et les boutons, au centre de l'écran, passent devant la scène
    (le fantôme qui s'envole passe derrière) */
 .accueil-hero {
