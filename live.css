@@ -3,9 +3,21 @@
    Salon MJ (tablette) + Interface joueur (mobile), style « Réunion d'urgence ».
 ═══════════════════════════════════════════════════════════════════ */
 
-/* ── Choix du mode dans la modale Jouer ───────────────────────────── */
-.play-choice-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.play-choice-btn { width: 100%; min-height: 62px; font-size: 20px; }
+/* ── Choix du mode dans la modale Jouer (tuiles côte à côte) ───────── */
+.play-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 440px) { .play-choice-grid { grid-template-columns: 1fr; } }
+.play-choice-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 18px 12px 15px; text-align: center;
+  border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink);
+  color: #fff; cursor: pointer;
+}
+.play-choice-card:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.play-choice-card.classic  { background: var(--red); }
+.play-choice-card.live-btn { background: var(--orange); }
+.play-choice-icon { width: 52px; height: 48px; display: grid; place-items: center; }
+.play-choice-icon svg { width: 100%; height: 100%; display: block; }
+.play-choice-label { font: 700 20px/1.15 'Fredoka', sans-serif; text-shadow: var(--ol-sm); }
 .play-mode-back {
   display: inline-flex; align-items: center; gap: 4px;
   margin-bottom: 10px; padding: 4px 12px;
@@ -14,10 +26,6 @@
   font: 700 14px 'Fredoka', sans-serif;
 }
 .play-mode-back:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.btn-chunky.live-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  background: var(--purple); color: #fff; text-shadow: var(--ol-sm);
-}
 
 /* ── Mode plein écran pour salon MJ et écran téléphone ────────────── */
 body.in-live nav.tabs,
@@ -280,7 +288,8 @@ body.in-player #tab-player {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   font: 700 13.5px 'Fredoka', sans-serif;
 }
-.player-crew-head b { font-variant-numeric: tabular-nums; }
+.player-crew-head small { font: 700 11.5px 'Nunito', sans-serif; color: var(--muted); }
+.player-crew-head b { font-variant-numeric: tabular-nums; flex: none; }
 .player-crew-bar {
   height: 15px; border: 3px solid var(--ink); border-radius: 999px;
   background: var(--bar-bg); overflow: hidden;

@@ -468,9 +468,8 @@ function liveReset(role) {
   clearInterval(live.timerLoop);
   clearInterval(live.ghostLoop);
   clearInterval(live.buzzCdLoop);
-  clearTimeout(live.progressTimer);
   Object.assign(live, {
-    role, code: null, timerLoop: null, ghostLoop: null, buzzCdLoop: null, progressTimer: null, ending: false, key: null, keyB64: null, names: new Map(),
+    role, code: null, timerLoop: null, ghostLoop: null, buzzCdLoop: null, ending: false, key: null, keyB64: null, names: new Map(),
     meta: undefined, players: undefined, secrets: {}, progress: {}, actions: {},
     showRoles: false, busySabotage: false, busyMeeting: false,
     mySecret: null, myProgress: {}, reveal: null,
@@ -814,37 +813,18 @@ function liveOutcome(aliveOf) {
   if (aliveImps && aliveImps >= aliveOthers) return { winner: 'impostors', reason: 'parity' };
   return null;
 }
+// La barre de progression sur les téléphones n'est mise à jour qu'après chaque
+// meeting (liveEndMeeting) pour empêcher de piéger un Impostor en direct ;
+// la victoire par missions reste instantanée dès la dernière vraie mission.
 function liveHostCheckMissions() {
   if (live.ending || !Object.keys(live.secrets).length) return;
   const { done, target } = liveCrewProgress();
-  if (target > 0 && done >= target) {
-    clearTimeout(live.progressTimer);
-    live.progressTimer = null;
-    liveEndGame('crew', 'missions');
-    return;
-  }
-  const prev = live.meta && live.meta.crewProgress;
-  if (target > 0 && (!prev || prev.done !== done || prev.target !== target)) {
-    // Regroupe les mises à jour rapprochées vers meta/crewProgress (1 écriture Firebase par rafale)
-    clearTimeout(live.progressTimer);
-    const code = live.code;
-    live.progressTimer = setTimeout(() => {
-      live.progressTimer = null;
-      if (live.role !== 'host' || live.code !== code || live.ending || !live.meta || live.meta.status !== 'playing') return;
-      const cur = liveCrewProgress();
-      const p = live.meta.crewProgress;
-      if (cur.target > 0 && (!p || p.done !== cur.done || p.target !== cur.target)) {
-        live.db.update(`rooms/${code}/meta`, { crewProgress: cur }).catch(() => {});
-      }
-    }, 120);
-  }
+  if (target > 0 && done >= target) liveEndGame('crew', 'missions');
 }
 
 async function liveEndGame(winner, reason) {
   if (live.ending || !live.meta || live.meta.status !== 'playing') return;
   live.ending = true;
-  clearTimeout(live.progressTimer);
-  live.progressTimer = null;
   const reveal = {};
   Object.entries(live.secrets).forEach(([uid, sec]) => { reveal[uid] = sec.role; });
   try {
@@ -962,7 +942,7 @@ function liveAngelSeen() {
 }
 function liveEndMeeting() {
   const wasBuzz = live.meta && live.meta.meeting && live.meta.meeting.type === 'buzz';
-  const upd = { 'meta/meeting': null, 'actions/meeting': null };
+  const upd = { 'meta/meeting': null, 'actions/meeting': null, 'meta/crewProgress': liveCrewProgress() };
   if (wasBuzz) upd['meta/buzzCooldownUntil'] = live.db.now() + LIVE_BUZZ_COOLDOWN_MS;
   live.db.update(`rooms/${live.code}`, upd).catch(() => {});
 }
@@ -1541,7 +1521,7 @@ function livePlayerGameHTML(me) {
   const cp = live.meta.crewProgress || { done: 0, target: Math.max(0, ((g.n || 0) - (g.imp || 0)) * 3) };
   const cpPct = cp.target ? Math.min(100, Math.round(cp.done / cp.target * 100)) : 0;
   const crewBar = cp.target ? `<div class="player-crew-progress">
-      <div class="player-crew-head"><span>Missions de l'équipage</span><b>${cp.done} / ${cp.target}</b></div>
+      <div class="player-crew-head"><span>Équipage <small>· MAJ après meeting</small></span><b>${cp.done} / ${cp.target}</b></div>
       <div class="player-crew-bar"><div class="player-crew-fill" style="width:${cpPct}%"></div></div>
     </div>` : '';
 

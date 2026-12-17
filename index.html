@@ -508,8 +508,20 @@
     <div id="play-step-choice">
       <h2 class="play-mode-title">Lancer une partie</h2>
       <div class="play-choice-grid">
-        <button type="button" class="btn-chunky red play-choice-btn" onclick="showPlayPlayersStep()">Jouer</button>
-        <button type="button" class="btn-chunky live-btn play-choice-btn" onclick="liveCreateRoom()">Jouer avec les téléphones</button>
+        <button type="button" class="play-choice-card classic" onclick="showPlayPlayersStep()">
+          <span class="play-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 64 56"><rect x="8" y="10" width="28" height="38" rx="6" fill="#fff" stroke="#141a26" stroke-width="4" transform="rotate(-8 22 29)"/><rect x="28" y="8" width="28" height="38" rx="6" fill="#ffd84d" stroke="#141a26" stroke-width="4" transform="rotate(7 42 27)"/><circle cx="42" cy="24" r="6" fill="#ff4d5e" stroke="#141a26" stroke-width="3"/><line x1="35" y1="36" x2="49" y2="36" stroke="#141a26" stroke-width="3.5" stroke-linecap="round"/></svg>
+          </span>
+          <span class="play-choice-label">Jouer</span>
+          <span class="amode-meta">Cartes · 8 / 12 / 16</span>
+        </button>
+        <button type="button" class="play-choice-card live-btn" onclick="liveCreateRoom()">
+          <span class="play-choice-icon" aria-hidden="true">
+            <svg viewBox="0 0 56 56"><rect x="14" y="4" width="28" height="48" rx="7" fill="#fff" stroke="#141a26" stroke-width="4"/><rect x="19" y="11" width="18" height="30" rx="3" fill="#3d8bfd" stroke="#141a26" stroke-width="2.5"/><circle cx="28" cy="46.5" r="2.2" fill="#141a26"/><path d="M23 26 l3.5 3.5 l6.5 -7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="play-choice-label">Jouer avec les téléphones</span>
+          <span class="amode-meta">16 joueurs · QR code</span>
+        </button>
       </div>
     </div>
     <div id="play-step-players" hidden>
