@@ -270,6 +270,27 @@ body.in-player #tab-player {
   background: #ff4d5e24; font: 800 14px 'Nunito', sans-serif;
 }
 
+/* Barre de progression globale de l'équipage sur téléphone */
+.player-crew-progress {
+  flex: none; display: flex; flex-direction: column; gap: 5px;
+  padding: 8px 12px; background: var(--card); border: 4px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.player-crew-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font: 700 13.5px 'Fredoka', sans-serif;
+}
+.player-crew-head b { font-variant-numeric: tabular-nums; }
+.player-crew-bar {
+  height: 15px; border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--bar-bg); overflow: hidden;
+}
+.player-crew-fill {
+  height: 100%; background: var(--green);
+  box-shadow: inset 0 4px 0 #ffffff55;
+  transition: width .3s;
+}
+
 /* Bandeau Éliminé (attente 3 min) et Fantôme sur téléphone */
 .player-dead-wait {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -311,12 +332,12 @@ body.in-player #tab-player {
 .player-mission-num.rdc   { background: var(--R); }
 .player-mission-info { flex: 1; min-width: 0; }
 .player-mission-floor { font: 800 11.5px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.player-mission-state { font: 700 16.5px 'Fredoka', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-mission-state { font: 700 15.5px 'Fredoka', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-mission-btn {
-  flex: none; width: 96px; padding: 11px 0; text-align: center;
+  flex: none; width: 92px; padding: 11px 0; text-align: center;
   border: 3px solid var(--ink); border-radius: 13px;
   background: var(--purple); color: #fff; text-shadow: var(--ol-sm);
-  font: 700 16px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink);
+  font: 700 15.5px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink);
 }
 .player-mission-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .player-mission-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 0 3px 0 var(--ink); }
@@ -717,15 +738,20 @@ body.in-player #tab-player {
 .player-buzz-btn .tool-icon { width: 44px; height: 38px; flex: none; display: block; }
 @media (max-height: 700px) {
   body.in-player #tab-player { padding: 8px 12px 10px; }
-  .player-shell { gap: 8px; }
-  .secret-role-cover { padding: 9px 14px; }
-  .player-missions { gap: 7px; }
-  .player-mission-card { padding: 7px 10px; max-height: 82px; }
-  .player-mission-num { min-width: 54px; height: 38px; font-size: 16px; }
+  .player-shell { gap: 7px; }
+  .secret-role-cover { padding: 8px 14px; }
+  .secret-role-body { padding: 8px 12px; }
+  .secret-role-hero svg { width: 40px; height: 48px; }
+  .player-crew-progress { padding: 6px 10px; gap: 4px; }
+  .player-crew-head { font-size: 12.5px; }
+  .player-crew-bar { height: 12px; }
+  .player-missions { gap: 6px; }
+  .player-mission-card { padding: 6px 10px; max-height: 70px; }
+  .player-mission-num { min-width: 52px; height: 36px; font-size: 16px; }
   .player-mission-state { font-size: 14.5px; }
-  .player-mission-btn { width: 84px; padding: 8px 0; font-size: 14px; }
-  .player-report-btn, .player-buzz-btn { min-height: 52px; }
-  .player-report-btn .meeting-btn-icon, .player-buzz-btn .tool-icon { width: 36px; height: 30px; }
+  .player-mission-btn { width: 84px; padding: 7px 0; font-size: 14px; }
+  .player-report-btn, .player-buzz-btn { min-height: 48px; }
+  .player-report-btn .meeting-btn-icon, .player-buzz-btn .tool-icon { width: 34px; height: 28px; }
 }
 .player-report-btn {
   background: #ff7a1a; color: #fff; text-shadow: var(--ol-sm);
