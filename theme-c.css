@@ -567,27 +567,40 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 .pancarte svg { width: 18px; height: 18px; }
 
 /* ── Impressions : sous-onglets + aperçu ─────────────────────────────────── */
-.print-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 18px; }
+.print-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 14px; margin-bottom: 14px;
+}
 .subtab-nav {
-  display: inline-flex; flex-wrap: wrap;
-  border: 3px solid var(--ink); border-radius: 14px; overflow: hidden;
-  background: var(--btn-bg); box-shadow: 0 4px 0 var(--ink);
+  display: flex; flex-wrap: wrap; gap: 8px;
 }
 .subtab-btn {
-  border: 0; border-right: 3px solid var(--ink); background: transparent; color: var(--text);
-  padding: 9px 16px; font: 600 16px 'Fredoka', sans-serif;
+  min-height: 44px; padding: 0 15px;
+  border: 3px solid var(--ink); border-radius: 13px;
+  background: var(--btn-bg); color: var(--text);
+  box-shadow: 0 4px 0 var(--ink);
+  font: 700 15px 'Fredoka', sans-serif; letter-spacing: .01em;
+  transition: transform .08s, box-shadow .08s, background-color .12s;
 }
-.subtab-btn:last-child { border-right: 0; }
+.subtab-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .subtab-btn.active { background: var(--yellow); color: #141a26; }
-.print-go { margin-left: auto; }
+.print-go {
+  margin-left: auto; min-height: 46px; padding: 0 22px;
+  font-size: 18px; border-width: 3px; border-radius: 14px; box-shadow: 0 4px 0 var(--ink);
+}
 .print-frame-view {
   display: block; width: 100%; min-height: 70vh;
-  border: 4px solid var(--ink); border-radius: 18px; background: #e9edf2;
+  border: 4px solid var(--ink); border-radius: 18px; background: var(--panel);
   box-shadow: 0 5px 0 var(--ink);
   transition: opacity .2s;
 }
 .print-frame-view.loading { opacity: .45; }
 #tab-impressions .subtab { display: none !important; }
+@media (max-width: 640px) {
+  .subtab-nav { width: 100%; }
+  .subtab-btn { flex: 1 1 auto; min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .print-go { width: 100%; margin-left: 0; }
+}
 
 /* ── Partie en cours ──────────────────────────────────────────────── */
 body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
@@ -856,10 +869,14 @@ body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
 /* Contraste du titre court sur les cartes Défis en mode sombre */
 [data-theme="dark"] .defi-ft { color: #b9c8e3; }
 
-/* Note discrète dans Impressions pour les documents communs aux 3 modes */
+/* Note d'information dans Impressions (mode, pages, conseil recto/verso) */
 .print-scope-note {
-  margin: -8px 0 14px; font-size: 14px; font-weight: 700; color: var(--muted);
+  margin: 0 0 16px; padding: 10px 14px;
+  border: 3px solid var(--ink); border-radius: 13px;
+  background: var(--card); color: var(--muted);
+  font-size: 14px; font-weight: 700; line-height: 1.4;
 }
+.print-scope-note strong { color: var(--text); }
 
 /* Aide-mémoire rapide pendant la partie (modale) */
 .memo-modal {

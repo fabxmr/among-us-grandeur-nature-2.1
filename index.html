@@ -42,29 +42,28 @@
 <style>
   /* Aperçu d'impression : la page n'affiche que le sous-onglet demandé */
   body.print-frame > *:not(#tab-impressions) { display: none !important; }
-  body.print-frame #tab-impressions { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  body.print-frame #tab-impressions { display: block !important; margin: 0 !important; max-width: none !important; }
   body.print-frame #tab-impressions > *:not(.subtab) { display: none !important; }
 </style>
 
 <script>
   // Avant le premier affichage : thème (choix enregistré, sinon celui de
-  // l'appareil) ou, dans l'aperçu d'impression, la feuille d'impression.
+  // l'appareil) et, dans l'aperçu d'impression, la feuille d'impression.
   (function () {
     var html = document.documentElement;
     try {
+      var t = localStorage.getItem('among-us:theme:v1');
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      html.setAttribute('data-theme', t);
       var p = new URLSearchParams(location.search);
       if (p.has('apercu')) {
         html.className = 'is-print-frame';
         document.getElementById('css-ui').media = 'not all';
         document.getElementById('css-print-c').media = 'all';
         document.getElementById('css-live').media = 'not all';
-        return;
       }
-      var t = localStorage.getItem('among-us:theme:v1');
-      if (t !== 'light' && t !== 'dark') {
-        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      html.setAttribute('data-theme', t);
     } catch (e) {}
   })();
 </script>
@@ -218,11 +217,12 @@
 
   <div class="print-controls">
     <div class="subtab-nav" role="group" aria-label="Que faut-il imprimer ?">
-      <button type="button" class="subtab-btn active" data-target="tab-print"           onclick="showSubTab('tab-print')">Cartes</button>
-      <button type="button" class="subtab-btn"        data-target="tab-defis-print"     onclick="showSubTab('tab-defis-print')">Défis</button>
-      <button type="button" class="subtab-btn"        data-target="tab-pancartes-print" onclick="showSubTab('tab-pancartes-print')">Pancartes</button>
-      <button type="button" class="subtab-btn"        data-target="tab-quests-print"    onclick="showSubTab('tab-quests-print')">Fiches Quests</button>
-      <button type="button" class="subtab-btn"        data-target="tab-livret-print"    onclick="showSubTab('tab-livret-print')">Livret</button>
+      <button type="button" class="subtab-btn active" data-target="tab-print"            onclick="showSubTab('tab-print')">Cartes</button>
+      <button type="button" class="subtab-btn"        data-target="tab-defis-print"      onclick="showSubTab('tab-defis-print')">Défis (16)</button>
+      <button type="button" class="subtab-btn"        data-target="tab-defis-live-print" onclick="showSubTab('tab-defis-live-print')">Défis Tél (8)</button>
+      <button type="button" class="subtab-btn"        data-target="tab-pancartes-print"  onclick="showSubTab('tab-pancartes-print')">Pancartes</button>
+      <button type="button" class="subtab-btn"        data-target="tab-quests-print"     onclick="showSubTab('tab-quests-print')">Fiches Quests</button>
+      <button type="button" class="subtab-btn"        data-target="tab-livret-print"     onclick="showSubTab('tab-livret-print')">Livret</button>
     </div>
     <button type="button" class="btn-chunky red print-go" onclick="printCurrent()">Imprimer</button>
   </div>
@@ -237,6 +237,10 @@
 
   <div class="subtab" id="tab-defis-print">
     <div class="print-pages-container" id="defis-print-container"></div>
+  </div>
+
+  <div class="subtab" id="tab-defis-live-print">
+    <div class="print-pages-container" id="defis-live-print-container"></div>
   </div>
 
   <div class="subtab" id="tab-pancartes-print">
@@ -339,8 +343,8 @@
     <div class="rules-section">
       <div class="rules-section-header blue">MISE EN PLACE</div>
       <div class="rules-section-body">
-        <p>Choisir le mode sur la tablette (8, 12 ou 16 joueurs) et distribuer les cartes de ce mode. Le nombre de missions et la durée s'adaptent tout seuls.</p>
-        <p class="rules-note">Les <span class="kw-red">IMPOSTORS</span> (et le <span class="kw-vampire">VAMPIRE</span>) doivent se reconnaître avant le début (dès 12 joueurs) : faites fermer les yeux à tous pendant ce temps.</p>
+        <p><strong>Mode Cartes :</strong> choisir 8, 12 ou 16 joueurs sur la tablette et distribuer le paquet correspondant. <strong>Mode Téléphones :</strong> ouvrir un salon (6 à 16 j), les joueurs scannent le QR code et reçoivent rôle et missions en secret.</p>
+        <p class="rules-note">Les <span class="kw-red">IMPOSTORS</span> (et le <span class="kw-vampire">VAMPIRE</span>) se reconnaissent avant le début dès 12 j (yeux fermés en mode Cartes ; affichés dans le rôle sur téléphone).</p>
       </div>
     </div>
 
@@ -473,7 +477,7 @@
       <h1>AMONG US</h1>
       <div class="lc-sub">Livret du maître du jeu</div>
       <div class="lc-rule"></div>
-      <div class="lc-meta">8 · 12 · 16 joueurs</div>
+      <div class="lc-meta">8 · 12 · 16 joueurs · Cartes &amp; Téléphones</div>
     </div>
 
     <div class="livret-page livret-toc">
@@ -485,8 +489,8 @@
 
     <div id="livret-dynamic"></div>
 
-    <!-- Au dos : l'aide-mémoire, toujours sous la main (rempli par buildLivret) -->
-    <div class="livret-page livret-back-cover" id="livret-p12">
+    <!-- Au dos : l'aide-mémoire, toujours sous la main (id ajusté par buildLivret) -->
+    <div class="livret-page livret-back-cover" id="livret-p14">
       <div class="livret-section-tag">Au dos</div>
       <h2 class="livret-h">Aide-mémoire</h2>
       <div class="livret-content" id="livret-memo"></div>

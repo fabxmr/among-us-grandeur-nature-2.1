@@ -939,6 +939,8 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   syncThemeSwitches();
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  const printFrame = document.getElementById('print-frame');
+  try { if (printFrame?.contentDocument) printFrame.contentDocument.documentElement.dataset.theme = theme; } catch {}
   if (typeof devSyncFramesTheme === 'function') devSyncFramesTheme();
 }
 function toggleTheme() {
@@ -960,11 +962,12 @@ function renderThemeSwitches() {
 // IMPRESSIONS : apercu fidele (ce qui s'affiche est ce qui s'imprime)
 // ═══════════════════════════════════════════════════
 const PRINT_SUBTABS = {
-  'tab-print':           'printPages',
-  'tab-defis-print':     'printPages',
-  'tab-pancartes-print': 'printPages',
-  'tab-quests-print':    'printPages',
-  'tab-livret-print':    'printPages',
+  'tab-print':            'printPages',
+  'tab-defis-print':      'printPages',
+  'tab-defis-live-print': 'printPages',
+  'tab-pancartes-print':  'printPages',
+  'tab-quests-print':     'printPages',
+  'tab-livret-print':     'printPages',
 };
 let currentPrintSubtab = 'tab-print';
 
@@ -974,9 +977,16 @@ function updatePrintScopeUI() {
   if (cartesBtn) cartesBtn.textContent = `Cartes (${mode} j)`;
   const note = document.getElementById('print-scope-note');
   if (!note) return;
-  note.textContent = currentPrintSubtab === 'tab-print'
-    ? `Jeu de cartes pour ${mode} joueurs — changez le mode (8 / 12 / 16) en haut à droite pour imprimer un autre paquet.`
-    : 'Document commun aux modes 8, 12 et 16 joueurs (identique quel que soit le mode sélectionné).';
+  const cardSheets = Math.ceil(getCardSet(mode).length / 9);
+  const notes = {
+    'tab-print':            `<strong>Mode Cartes · ${mode} joueurs</strong> — ${cardSheets} feuille${cardSheets > 1 ? 's' : ''} A4 recto/verso (${cardSheets * 2} pages). Changez le mode (8 / 12 / 16) en haut à droite pour un autre paquet.`,
+    'tab-defis-print':      `<strong>Mode Cartes (8, 12 et 16 j)</strong> — les 16 défis muraux (8 Étage + 8 RDC) sur 8 feuilles A4 recto/verso (16 pages).`,
+    'tab-defis-live-print': `<strong>Mode Téléphones (6 à 16 j)</strong> — uniquement les 8 défis muraux à accrocher (N° 02, 03, 04, 07, 08, 10, 11, 15) sur 4 feuilles A4 recto/verso (8 pages).`,
+    'tab-pancartes-print':  `<strong>Commun à tous les modes</strong> — 1 feuille A4 recto/verso (2 pages : LIBRE / SABOTÉE, 2 pancartes par feuille).`,
+    'tab-quests-print':     `<strong>Mode Cartes (secours sans tablette)</strong> — 3 pages A4 (une fiche pour 8, 12 et 16 joueurs).`,
+    'tab-livret-print':     `<strong>Commun Cartes &amp; Téléphones</strong> — 14 pages A4 (7 feuilles recto/verso, aide-mémoire au dos).`,
+  };
+  note.innerHTML = notes[currentPrintSubtab] || '';
 }
 
 // Recharge l'apercu (iframe) pour le sous-onglet et le mode courants
@@ -996,8 +1006,15 @@ function refreshPrintPreview() {
 // Hauteur de l'iframe = hauteur de l'apercu (pas de double barre de defilement)
 function fitPrintFrame() {
   const frame = document.getElementById('print-frame');
+  if (!frame) return;
   // + epaisseur des bordures du cadre (la hauteur CSS les inclut)
-  try { frame.style.height = (frame.contentDocument.documentElement.scrollHeight + frame.offsetHeight - frame.clientHeight) + 'px'; } catch {}
+  try {
+    const doc = frame.contentDocument;
+    const root = doc.getElementById('tab-impressions') || doc.body;
+    const rectH = Math.ceil(root.getBoundingClientRect().height);
+    const h = rectH > 0 ? rectH : doc.documentElement.scrollHeight;
+    frame.style.height = (h + frame.offsetHeight - frame.clientHeight) + 'px';
+  } catch {}
   frame.classList.remove('loading');
 }
 
@@ -1110,9 +1127,10 @@ function applyGameMode() {
   if (typeof buildQuestSheet === 'function')      buildQuestSheet();
   if (typeof buildDefis === 'function')           buildDefis();
   if (typeof buildLivret === 'function')          buildLivret();
-  if (typeof buildPrintPages === 'function')      buildPrintPages();
-  if (typeof buildDefisPrintPages === 'function') buildDefisPrintPages();
-  if (typeof buildQuestsPrintPage === 'function') buildQuestsPrintPage();
+  if (typeof buildPrintPages === 'function')          buildPrintPages();
+  if (typeof buildDefisPrintPages === 'function')     buildDefisPrintPages();
+  if (typeof buildDefisLivePrintPages === 'function') buildDefisLivePrintPages();
+  if (typeof buildQuestsPrintPage === 'function')     buildQuestsPrintPage();
 
 }
 
@@ -1197,15 +1215,32 @@ function defiBackHTML(color) {
   return `<div class="defi-back style-c ${color}"><div class="defi-back-medal">DÉFI</div></div>`;
 }
 
-// Génère les pages d'impression des défis : les 16 défis (8 étage + 8 RDC),
-// 2 par feuille A4, chaque recto suivi de son verso. On imprime une seule fois
-// tout le jeu, puis on accroche 01-08 (8 j), 01-12 (12 j) ou 01-16 (16 j).
-function buildDefisPrintPages() {
-  const container = document.getElementById('defis-print-container');
+// Les 8 defis physiques muraux conserves en mode Telephones (4 Etage + 4 RDC,
+// 8 salles distinctes). Les 8 autres missions sont des mini-jeux sur telephone
+// (cf. minigames.js et live.js).
+const LIVE_PHYSICAL_DEFI_NUMS = [2, 3, 4, 7, 8, 10, 11, 15];
+const LIVE_PHYSICAL_DEFI_SET = new Set(LIVE_PHYSICAL_DEFI_NUMS);
+
+// Mini-jeux telephone du mode Telephones (resume pour le livret du MJ ;
+// la logique jouable vit dans minigames.js, charge apres app.js).
+const LIVE_MINIGAME_LIST = [
+  { num:  1, title: 'Fils électriques',    desc: 'Relier chaque fil de gauche à sa couleur à droite.' },
+  { num:  5, title: 'Suite 1 à 10',        desc: 'Toucher les nombres de 1 à 10 dans l’ordre.' },
+  { num:  6, title: 'Séquence réacteur',   desc: 'Observer les cases allumées puis reproduire l’ordre.' },
+  { num:  9, title: 'Scanner biométrique', desc: 'Maintenir le doigt sur le scanner jusqu’à 100 %.' },
+  { num: 12, title: 'Code de sécurité',    desc: 'Recopier les 2 codes affichés sur le post-it.' },
+  { num: 13, title: 'Débris spatiaux',     desc: 'Toucher 8 météorites pour dégager le radar.' },
+  { num: 14, title: 'Calibrage moteur',    desc: 'Appuyer au moment où le curseur passe dans le vert.' },
+  { num: 16, title: 'Propulseurs',         desc: 'Aligner les 4 curseurs dans la zone verte.' },
+];
+
+// Genere un jeu de pages A4 recto/verso (2 defis par page, rouge Etage puis bleu RDC)
+function renderDefisPrintSet(defisList, containerId) {
+  const container = document.getElementById(containerId);
   if (!container) return;
 
-  const reds  = DEFIS.filter(d => d.color === 'red');
-  const blues = DEFIS.filter(d => d.color === 'blue');
+  const reds  = defisList.filter(d => d.color === 'red');
+  const blues = defisList.filter(d => d.color === 'blue');
   const PER_PAGE = 2;
 
   let html = '';
@@ -1240,9 +1275,20 @@ function buildDefisPrintPages() {
 
   html += buildSet(reds,  'red');
   html += buildSet(blues, 'blue');
-  // (Plus de pages « lieux » : le Plan des missions du livret les remplace.)
-
   container.innerHTML = html;
+}
+
+// Génère les pages d'impression des défis : les 16 défis (8 étage + 8 RDC),
+// 2 par feuille A4, chaque recto suivi de son verso. On imprime une seule fois
+// tout le jeu, puis on accroche 01-08 (8 j), 01-12 (12 j) ou 01-16 (16 j).
+function buildDefisPrintPages() {
+  renderDefisPrintSet(DEFIS, 'defis-print-container');
+}
+
+// Génère les 4 feuilles recto/verso (8 pages) des 8 défis physiques utilisés
+// en mode Téléphones (4 Étage + 4 RDC, une salle distincte par défi).
+function buildDefisLivePrintPages() {
+  renderDefisPrintSet(DEFIS.filter(d => LIVE_PHYSICAL_DEFI_SET.has(d.num)), 'defis-live-print-container');
 }
 
 
@@ -1733,17 +1779,18 @@ function initTrackers() {
 
 
 // ═══════════════════════════════════════════════════
-// LIVRET DU MAITRE DU JEU (12 pages A4, toutes variantes : 8, 12 et 16 joueurs)
+// LIVRET DU MAITRE DU JEU (14 pages A4, modes Cartes 8/12/16 et Téléphones)
 // ═══════════════════════════════════════════════════
-// Fusionne en un seul livret universel (6 feuilles A4 recto-verso : l'aide-memoire
-// tombe en page 12, au dos). Contient les 3 variantes (8, 12, 16 joueurs), le plan
-// complet des 16 missions avec reperes de mode, et les 3 tableaux « Qui a quoi ».
+// Un seul livret universel (7 feuilles A4 recto-verso : l'aide-memoire tombe
+// en page 14, au dos). Contient les 3 variantes Cartes, le guide complet du
+// mode Telephones, le plan des 16 missions avec reperes de mode + Tel, et les
+// 3 tableaux « Qui a quoi ».
 function buildLivret() {
   const container = document.getElementById('livret-dynamic');
   if (!container) return;
 
   const coverMeta = document.querySelector('#livret-book .livret-cover .lc-meta');
-  if (coverMeta) coverMeta.textContent = '8 · 12 · 16 joueurs';
+  if (coverMeta) coverMeta.textContent = '8 · 12 · 16 joueurs · Cartes & Téléphones';
 
   const page = (tag, title, contentHTML, num) => `
     <div class="livret-page" id="livret-p${num}">
@@ -1773,18 +1820,18 @@ function buildLivret() {
     </div>`;
   }).join('');
   const steps = [
-    'Préparer le matériel du mode choisi : paquet de cartes (repère 8, 12 ou 16), défis et pancartes.',
-    'Accrocher les défis du mode dans leur salle : N°01 à 08 (8 j), N°01 à 12 (12 j) ou N°01 à 16 (16 j) — voir le Plan des missions.',
+    'Choisir le format : <strong>Mode Cartes</strong> (paquet 8, 12 ou 16 j + défis + pancartes) ou <strong>Mode Téléphones</strong> (8 défis muraux seulement + pancartes, voir p. 9).',
+    'Accrocher les défis dans leur salle : N°01–08 (8 j), N°01–12 (12 j), N°01–16 (16 j) en mode Cartes, ou uniquement les <strong>8 défis repérés Tél</strong> en mode Téléphones (Plan, p. 11).',
     'Poser une pancarte LIBRE sur la porte de chaque pièce, sauf la Grande Salle (dès 12 joueurs).',
-    'Préparer la tablette : Jouer, choisir 8, 12 ou 16 joueurs (et les options 16 j si besoin). La poser dans la Grande Salle.',
+    'Ouvrir la tablette : toucher <strong>Jouer</strong>, puis <strong>Jouer</strong> (mode Cartes : 8, 12 ou 16 j) ou <strong>Jouer avec les téléphones</strong> (salon QR code).',
     'Réunir les joueurs et rappeler les règles.',
-    'Distribuer les cartes du mode face cachée : chacun lit son rôle en secret et garde sa carte dans sa poche.',
-    'Tout le monde ferme les yeux ; les Impostors (et le Vampire) les ouvrent et se reconnaissent (dès 12 joueurs).',
-    'Lancer le minuteur : la partie commence.',
+    '<strong>Mode Cartes :</strong> distribuer les cartes face cachée. <strong>Mode Téléphones :</strong> faire scanner le QR code (ou utiliser « Copier le lien »).',
+    'Reconnaissance des Impostors (dès 12 j) : yeux fermés en mode Cartes ; chacun voit ses complices sur son téléphone en mode Téléphones.',
+    'Lancer le minuteur (ou démarrer le salon) : la partie commence.',
   ];
   add('Avant la partie', 'Préparer la partie', `
     <div class="prep-variants">${modeCards}</div>
-    <p class="prep-option-bar">Options à 16 joueurs : <strong>Ange gardien</strong> (Blanc remplace Gris) · <strong>Vampire</strong> (Pourpre remplace Écarlate).</p>
+    <p class="prep-option-bar">Options à 16 j : <strong>Ange gardien</strong> (Blanc remplace Gris) · <strong>Vampire</strong> (Pourpre remplace Écarlate) · <strong>Mode Téléphones</strong> (6 à 16 j, p. 9–10).</p>
     <ul class="checklist">${steps.map(s => `<li>${s}</li>`).join('')}</ul>`);
 
   // 2) Regles (clonees de l'onglet Regles — toutes variantes incluses)
@@ -1793,7 +1840,7 @@ function buildLivret() {
   add('Règles · fin', 'Morts &amp; fin de partie', '<div class="rules-container" id="livret-rules-page-3"></div>', 'Règles : morts et fin de partie');
   add('Règles', 'Règles spéciales', '<div class="sabotage-container" id="livret-sabotage-merged"></div>');
 
-  // 3) Pendant la partie : le role du maitre du jeu
+  // 3) Pendant la partie : le role du maitre du jeu (Mode Cartes)
   const during = [
     ['Missions', 'Les joueurs cochent eux-mêmes leurs missions sur la tablette. Les Impostors peuvent cocher au bluff : seules les missions des Crewmates comptent.'],
     ['Report', 'Un joueur découvre un mort et crie REPORT : tout le monde rejoint la salle de Meeting.'],
@@ -1806,28 +1853,87 @@ function buildLivret() {
     ['Vampire (16 j)', "Option (remplace Écarlate). Peut éliminer jusqu'à 2 joueurs entre chaque meeting (1 max pour les autres Impostors). Compte comme un Impostor."],
     ['Fin de partie', 'La tablette annonce la victoire : missions terminées, Impostors éliminés, parité ou temps écoulé.'],
   ];
-  add('Pendant la partie', 'Le rôle du maître du jeu',
-    `<dl class="during">${during.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`, 'Pendant la partie');
+  add('Pendant la partie', 'Le rôle du maître du jeu', `
+    <p class="during-ref">Mode Cartes (8, 12 ou 16 joueurs) · Pour une partie avec téléphones, voir pages 9 et 10.</p>
+    <dl class="during compact">${during.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`, 'Pendant la partie (Mode Cartes)');
 
-  // 4) Plan des missions : les 16 missions par etage puis par salle, avec repere de mode
-  const modeBadge = id => id <= 8 ? '' : id <= 12
-    ? '<span class="plan-mode m12">12+</span>'
-    : '<span class="plan-mode m16">16</span>';
+  // 4) Mode Telephones : Salon & missions (p. 9)
+  const mgRows = LIVE_MINIGAME_LIST.map(mg => `<tr>
+    <td><span class="mission-num ${MISSION_FLOOR_BY_ID[mg.num]}">${pad2(mg.num)}</span></td>
+    <td>${mg.title}</td>
+    <td>${mg.desc}</td>
+  </tr>`).join('');
+  add('Mode Téléphones', 'Salon &amp; missions', `
+    <div class="live-summary-grid">
+      <div class="prep-variant orange">
+        <div class="prep-variant-head"><strong>6 à 16 joueurs</strong><span>16 par défaut · 40 min</span></div>
+        <div class="prep-variant-compo">3 Impostors · Sheriff · Ingénieur (réglables + options Ange &amp; Vampire).</div>
+      </div>
+      <div class="prep-variant purple">
+        <div class="prep-variant-head"><strong>Tirage 1 + 2</strong><span>3 missions / joueur</span></div>
+        <div class="prep-variant-compo">1 mini-jeu téléphone (≤ 2 j) + 2 défis muraux (≤ 4 j), sans doublon entre Impostors.</div>
+      </div>
+      <div class="prep-variant blue">
+        <div class="prep-variant-head"><strong>Matériel réduit</strong><span>8 défis à imprimer</span></div>
+        <div class="prep-variant-compo">Pas de cartes ni fiche Quests : accrocher les 8 défis repérés Tél (p. 11).</div>
+      </div>
+    </div>
+    <h3 class="livret-subh">Ouvrir et lancer le salon</h3>
+    <ul class="live-steps">
+      <li>Sur la tablette : toucher <strong>Jouer</strong> puis <strong>Jouer avec les téléphones</strong> (ouvre un nouveau salon et efface le précédent).</li>
+      <li>Les joueurs scannent le <strong>QR code</strong> avec leur appareil photo. Si un téléphone ne scanne pas, utiliser <strong>Copier le lien</strong> pour lui transmettre l'adresse.</li>
+      <li>Chacun saisit son <strong>prénom</strong> (12 car. max) : il est chiffré par la clé du QR code. Tout le salon est <strong>effacé à la fermeture</strong>.</li>
+      <li>Ajuster si besoin le nombre d'Impostors, la durée et les rôles spéciaux, puis toucher <strong>Lancer la partie</strong>.</li>
+    </ul>
+    <h3 class="livret-subh">Les 8 mini-jeux sur téléphone</h3>
+    <table class="live-mg-table">
+      <thead><tr><th>N°</th><th>Mini-jeu</th><th>Principe (jouable à une main, sans son)</th></tr></thead>
+      <tbody>${mgRows}</tbody>
+    </table>
+    <p class="live-phys-note"><strong>8 défis physiques muraux à accrocher :</strong> N° 02, 03, 04, 07, 08, 10, 11 et 15 (4 Étage + 4 RDC, une salle distincte par défi, imprimables dans Impressions → Défis Tél). Les joueurs les valident avec le bouton <strong>Fait</strong>.</p>`, 'Mode Téléphones : salon et missions');
+
+  // 5) Mode Telephones : En partie (p. 10)
+  const duringLive = [
+    ['Écran joueur', "Rôle masqué par défaut (« Toucher pour voir »), 3 missions (1 mini-jeu + 2 défis) et barre globale Équipage. Les Impostors (et le Vampire) voient leurs complices et peuvent valider leurs missions au bluff."],
+    ['Barre Équipage', "Visible en direct sur la tablette du MJ. Sur les téléphones, elle ne se met à jour qu'après chaque meeting : impossible de vérifier en direct si un suspect fait vraiment ses quêtes. La victoire par missions reste instantanée."],
+    ['Report & Buzz', "Chaque joueur vivant dispose des boutons REPORT et BUZZ (3 Buzz max par partie, 1 par joueur, 60 s de recharge après un Buzz). L'alerte sonore et vibrante s'affiche en plein écran partout et verrouille les missions."],
+    ['Meeting', "Le minuteur passe en pause. Après le vote, le MJ élimine si besoin le joueur choisi sur la tablette puis touche Fin du meeting pour reprendre la partie et actualiser la barre des téléphones."],
+    ['Éliminations', "Un joueur éliminé attend 3 minutes avant de devenir Fantôme : ses missions restent masquées et un compte à rebours s'affiche sur son écran. Passé ce délai, il peut finir ses missions en silence."],
+    ['Sabotage', "Une fois éliminé et devenu Fantôme, un Impostor (ou Vampire) peut déclencher le sabotage depuis son téléphone (1 fois par partie, hors meeting) : 3 missions validées sont annulées."],
+    ['Ange gardien', "Option. Une fois éliminé, l'Ange choisit secrètement un joueur à bénir sur son téléphone : la tablette MJ affiche aussitôt le nom du joueur protégé pour le prochain vote."],
+    ['Sheriff & Ingénieur', "Mêmes pouvoirs qu'en mode Cartes. Cocher le rond Balle du Sheriff sur la tablette lorsqu'elle est utilisée ; le bouton Voir les rôles permet au MJ de vérifier les rôles en secret."],
+    ['Fin de partie', "Victoire automatique sur la tablette et tous les téléphones (missions, Impostors éliminés, parité ou temps écoulé). Fermer le salon en fin de séance pour effacer les données."],
+  ];
+  add('Mode Téléphones', 'En partie', `
+    <p class="during-ref">La tablette du MJ affiche le minuteur, la progression en direct, la grille des missions et la liste des joueurs.</p>
+    <dl class="during compact">${duringLive.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`, 'Mode Téléphones : en partie');
+
+  // 6) Plan des missions : les 16 missions par etage puis par salle, avec repere de mode + Tel
+  const modeBadges = id => {
+    const out = [];
+    if (LIVE_PHYSICAL_DEFI_SET.has(id)) out.push('<span class="plan-mode mtel">Tél</span>');
+    if (id > 8 && id <= 12) out.push('<span class="plan-mode m12">12+</span>');
+    else if (id > 12) out.push('<span class="plan-mode m16">16</span>');
+    return out.length ? `<span class="plan-badges">${out.join('')}</span>` : '';
+  };
   const floorBlock = (floor, label) => {
     const rooms = [...new Set(MISSIONS_DATA.filter(m => MISSION_FLOOR_BY_ID[m.id] === floor).map(m => m.room))];
     return `<div class="plan-floor ${floor}">
       <div class="plan-floor-title">${label}</div>
       ${rooms.map(room => `<div class="plan-room">
         <div class="plan-room-name">${room}</div>
-        ${MISSIONS_DATA.filter(m => m.room === room).map(m => `<div class="plan-line"><span class="mission-num ${floor}">${pad2(m.id)}</span><span class="plan-short">${DEFIS[m.id - 1].short}</span>${modeBadge(m.id)}</div>`).join('')}
+        ${MISSIONS_DATA.filter(m => m.room === room).map(m => `<div class="plan-line"><span class="mission-num ${floor}">${pad2(m.id)}</span><span class="plan-short">${DEFIS[m.id - 1].short}</span>${modeBadges(m.id)}</div>`).join('')}
       </div>`).join('')}
     </div>`;
   };
   add('Installation', 'Plan des missions', `
-    <p class="plan-legend">N°01 à 08 : <strong>8 joueurs</strong> · <span class="plan-mode m12">12+</span> N°01 à 12 : <strong>12 joueurs</strong> · <span class="plan-mode m16">16</span> N°01 à 16 : <strong>16 joueurs</strong></p>
+    <p class="plan-legend">
+      <span class="plan-legend-row"><strong>Mode Cartes :</strong> N°01–08 (8 j) · <span class="plan-mode m12">12+</span> N°01–12 (12 j) · <span class="plan-mode m16">16</span> N°01–16 (16 j)</span>
+      <span class="plan-legend-row"><strong>Mode Téléphones :</strong> accrocher uniquement les 8 défis <span class="plan-mode mtel">Tél</span> (les 8 autres sont des mini-jeux sur téléphone).</span>
+    </p>
     <div class="plan">${floorBlock('etage', 'Étage')}${floorBlock('rdc', 'Rez-de-chaussée')}</div>`);
 
-  // 5) Qui a quoi : 8 et 12 joueurs (p. 10), puis 16 joueurs (p. 11)
+  // 7) Qui a quoi : 8 et 12 joueurs (p. 12), puis 16 joueurs (p. 13)
   const buildWhoTable = (m, cls = '') => {
     const cards = getCardSet(m).slice().sort((a, b) => a.color.name.localeCompare(b.color.name, 'fr'));
     const optNote = type => type === 'angel' ? '<small>Remplace Gris</small>'
@@ -1839,7 +1945,7 @@ function buildLivret() {
       </tr>`).join('');
     return `<table class="who${cls ? ' ' + cls : ''}"><thead><tr><th>Couleur</th><th>Rôle</th><th>Missions</th></tr></thead><tbody>${rows}</tbody></table>`;
   };
-  add('Cartes · 8 &amp; 12 joueurs', 'Qui a quoi (8 &amp; 12 joueurs)', `
+  add('Mode Cartes · 8 &amp; 12 joueurs', 'Qui a quoi (8 &amp; 12 joueurs)', `
     <div class="who-block">
       <div class="who-subhead blue">8 joueurs · 8 missions · 20 min</div>
       ${buildWhoTable(8, 'compact')}
@@ -1849,12 +1955,14 @@ function buildLivret() {
       ${buildWhoTable(12, 'compact')}
     </div>`, 'Qui a quoi · 8 & 12 joueurs');
 
-  add('Cartes · 16 joueurs', 'Qui a quoi (16 joueurs)', `
+  add('Mode Cartes · 16 joueurs', 'Qui a quoi (16 joueurs)', `
     <div class="who-block">
       <div class="who-subhead pink">16 joueurs · 16 missions · 40 min · + options Ange &amp; Vampire</div>
       ${buildWhoTable(16, 'compact')}
     </div>`, 'Qui a quoi · 16 joueurs');
 
+  const backCover = document.querySelector('#livret-book .livret-back-cover');
+  if (backCover) backCover.id = `livret-p${pageNum}`;
   toc.push({ title: 'Aide-mémoire (au dos)', page: pageNum });
   container.innerHTML = html;
 
@@ -1898,6 +2006,9 @@ function buildLivret() {
   if (memo && memoSrc) {
     const memoClone = memoSrc.cloneNode(true);
     memoClone.querySelectorAll('.only-16').forEach(e => e.classList.remove('only-16'));
+    const liveItem = document.createElement('li');
+    liveItem.innerHTML = '<strong>Mode Téléphones :</strong> 1 mini-jeu + 2 défis muraux (8 défis repérés Tél). Barre équipage MAJ après chaque meeting · délai fantôme 3 min · Buzz 60 s de recharge.';
+    memoClone.appendChild(liveItem);
     memo.replaceChildren(memoClone);
   }
 
@@ -2209,7 +2320,7 @@ function bootPrintFrame() {
   const sub = URL_PARAMS.get('apercu');
   showSubTab(PRINT_SUBTABS[sub] ? sub : 'tab-print');
   // Les pages font 210 mm : on reduit l'apercu sur petit ecran, pleine taille a l'impression
-  const fit = () => { document.body.style.zoom = Math.min(1, (window.innerWidth - 8) / 830); };
+  const fit = () => { document.body.style.zoom = Math.min(1, (window.innerWidth - 16) / 824); };
   const notify = () => { try { parent.fitPrintFrame(); } catch {} };
   fit();
   window.addEventListener('resize', () => { fit(); notify(); });
