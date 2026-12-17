@@ -1,10 +1,12 @@
-const CACHE = 'among-us-v164';
+const CACHE = 'among-us-v165';
 const PRECACHE = [
   './',
   './index.html',
   './theme-c.css',
   './print-c.css',
+  './live.css',
   './app.js',
+  './live.js',
   './favicon.svg',
   './icon-512.svg',
   './icon-512.png',
@@ -27,8 +29,12 @@ self.addEventListener('activate', (e) => {
 
 // Stale-while-revalidate: sert le cache immédiatement, met à jour en arrière-plan.
 // Permet l'usage hors ligne après une première visite.
+// Les autres sites ne passent pas par le cache, sauf les polices Google :
+// le salon du mode Téléphones (Firebase) doit toujours parler au réseau.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const host = new URL(e.request.url).hostname;
+  if (host !== self.location.hostname && host !== 'fonts.googleapis.com' && host !== 'fonts.gstatic.com') return;
   e.respondWith(
     caches.match(e.request).then(cached => {
       const network = fetch(e.request).then(resp => {

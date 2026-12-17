@@ -36,6 +36,8 @@
 <link rel="stylesheet" href="theme-c.css" id="css-ui">
 <!-- Feuille d'impression : activée seulement dans l'aperçu (iframe ?apercu=) -->
 <link rel="stylesheet" href="print-c.css" id="css-print-c" media="not all">
+<!-- Mode Téléphones : salon du maître du jeu et écran des joueurs -->
+<link rel="stylesheet" href="live.css" id="css-live">
 
 <style>
   /* Aperçu d'impression : la page n'affiche que le sous-onglet demandé */
@@ -55,6 +57,7 @@
         html.className = 'is-print-frame';
         document.getElementById('css-ui').media = 'not all';
         document.getElementById('css-print-c').media = 'all';
+        document.getElementById('css-live').media = 'not all';
         return;
       }
       var t = localStorage.getItem('among-us:theme:v1');
@@ -490,6 +493,12 @@
   </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════
+     MODE TÉLÉPHONES (live.js) : salon du MJ sur la tablette, écran du joueur
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-live"></div>
+<div class="section" id="tab-player"></div>
+
 <!-- Choix du nombre de joueurs au clic sur Jouer -->
 <div class="play-mode-modal" id="play-mode-modal" style="display:none">
   <div class="play-mode-content">
@@ -505,6 +514,11 @@
         <input type="checkbox" id="vampire-option">
         <span>Avec le Vampire <small>16 joueurs</small></span>
       </label>
+    </div>
+    <div class="play-live-sep">Avec les téléphones</div>
+    <div class="play-live-row">
+      <button type="button" class="btn-chunky live-btn" onclick="liveCreateRoom()">Créer un salon</button>
+      <button type="button" class="btn-chunky live-join-btn" onclick="liveShowJoin()">Rejoindre</button>
     </div>
   </div>
 </div>
@@ -531,6 +545,7 @@
 </div>
 
 <script src="app.js"></script>
+<script src="live.js"></script>
 <script>
   if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('apercu')) {
     window.addEventListener('load', () => {
