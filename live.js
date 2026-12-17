@@ -464,7 +464,7 @@ const live = { role: null, code: null, db: null, unsubs: [] };
 function liveReset(role) {
   liveUnsubAll();
   if (typeof mgClose === 'function') mgClose();
-  document.body.classList.remove('in-live-game');
+  document.body.classList.remove('in-live-game', 'in-live-lobby');
   clearInterval(live.timerLoop);
   clearInterval(live.ghostLoop);
   clearInterval(live.buzzCdLoop);
@@ -484,14 +484,14 @@ function liveUnsubAll() {
   live.unsubs = [];
 }
 function liveEnter(kind) {
-  document.body.classList.remove('in-game', 'in-live', 'in-live-game', 'in-player', 'on-accueil');
+  document.body.classList.remove('in-game', 'in-live', 'in-live-game', 'in-live-lobby', 'in-player', 'on-accueil');
   document.body.classList.add(kind === 'host' ? 'in-live' : 'in-player');
   showTab(kind === 'host' ? 'live' : 'player');
 }
 function liveLeave() {
   liveReset(null);
   releaseWakeLock();
-  document.body.classList.remove('in-live', 'in-live-game', 'in-player');
+  document.body.classList.remove('in-live', 'in-live-game', 'in-live-lobby', 'in-player');
   liveSetURL('');
   showTab('accueil');
 }
@@ -501,7 +501,7 @@ function liveErrorText(err) {
     : 'Connexion impossible. Vérifiez le réseau, puis réessayez.';
 }
 function liveRenderHostMsg(text, back = false) {
-  document.body.classList.remove('in-live-game');
+  document.body.classList.remove('in-live-game', 'in-live-lobby');
   document.getElementById('tab-live').innerHTML = `<div class="live-shell"><div class="live-panel live-msg">
     <p>${text}</p>${back ? `<button type="button" class="btn-chunky small" onclick="liveLeave()">Retour à l'accueil</button>` : ''}
   </div></div>`;
@@ -683,6 +683,7 @@ function liveChipHTML(p, kick) {
 
 function liveRenderHostLobby() {
   document.body.classList.remove('in-live-game');
+  document.body.classList.add('in-live-lobby');
   const list = livePlayerList();
   const n = list.length;
   const s = liveSettings(n);
@@ -690,7 +691,7 @@ function liveRenderHostLobby() {
   const url = liveJoinURL(live.code);
   const toggle = (key, label) => `<label class="live-toggle"><input type="checkbox"${s[key] ? ' checked' : ''} onchange="liveSetOption('${key}', this.checked)">${label}</label>`;
   document.getElementById('tab-live').innerHTML = `
-    <div class="live-shell live-game">
+    <div class="live-shell live-lobby">
       <div class="game-head">
         <h2 class="game-title">Salon</h2>
         <div class="game-actions">
@@ -1005,6 +1006,7 @@ function liveStopTimerLoop() {
 }
 
 function liveRenderHostGame() {
+  document.body.classList.remove('in-live-lobby');
   document.body.classList.add('in-live-game');
   const g = live.meta.game || {};
   const list = liveGamePlayers();
@@ -1151,7 +1153,7 @@ function liveRevealHTML(reveal) {
       <span class="live-reveal-role ${role}">${LIVE_ROLE_NAME[role] || ''}</span></div>`).join('')}</div>`;
 }
 function liveRenderHostEnd() {
-  document.body.classList.remove('in-live-game');
+  document.body.classList.remove('in-live-game', 'in-live-lobby');
   const reveal = {};
   Object.entries(live.secrets).forEach(([uid, sec]) => { reveal[uid] = sec.role; });
   document.getElementById('tab-live').innerHTML = `

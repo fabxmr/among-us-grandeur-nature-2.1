@@ -82,8 +82,18 @@ body.in-player #tab-player {
 }
 
 /* ── Salon d'attente MJ (tablette) ────────────────────────────────── */
+body.in-live-lobby #tab-live {
+  max-width: 1200px; min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; padding: 18px 20px 24px;
+}
 .live-shell { display: grid; gap: 16px; }
-.live-lobby-grid { display: grid; grid-template-columns: minmax(290px, 370px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.live-shell.live-lobby { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.live-shell.live-lobby .game-head { flex: none; }
+.live-lobby-grid {
+  display: grid; grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+  gap: 20px; align-items: center;
+  width: 100%; margin: auto 0;
+}
 @media (max-width: 900px) { .live-lobby-grid { grid-template-columns: 1fr; } }
 
 .live-qr-card {
