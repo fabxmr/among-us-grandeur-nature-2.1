@@ -681,6 +681,27 @@ function liveChipHTML(p, kick) {
   return `<span class="live-chip">${crewSVGc(c.hex, 'crewmate', 6)}<span>${liveEsc(p.name)}</span>${kick ? `<button type="button" class="live-chip-kick" onclick="liveKick('${p.uid}')" aria-label="Retirer ${liveEsc(p.name)}">×</button>` : ''}</span>`;
 }
 
+async function liveCopyJoinLink() {
+  if (!live.code || !live.keyB64) return;
+  const url = liveJoinURL(live.code);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    liveToast('Lien du salon copié.');
+  } catch {
+    liveToast('Impossible de copier le lien.');
+  }
+}
+
 function liveRenderHostLobby() {
   document.body.classList.remove('in-live-game');
   document.body.classList.add('in-live-lobby');
@@ -702,8 +723,8 @@ function liveRenderHostLobby() {
       <div class="live-lobby-grid">
         <div class="live-qr-card">
           <div class="live-qr-box">${liveQRSvg(url)}</div>
-          <div class="live-code-label">Code du salon</div>
-          <div class="live-code-pill">${live.code}</div>
+          <div class="live-qr-hint">Scannez avec l'appareil photo</div>
+          <button type="button" class="btn-chunky small live-copy-btn" onclick="liveCopyJoinLink()">Copier le lien</button>
         </div>
         <div class="live-lobby-main">
           <div class="live-panel">
