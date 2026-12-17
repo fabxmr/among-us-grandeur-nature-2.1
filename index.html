@@ -501,26 +501,31 @@
 <div class="section" id="tab-player"></div>
 <div class="section" id="tab-dev"></div>
 
-<!-- Choix du nombre de joueurs au clic sur Jouer -->
+<!-- Modale Jouer : étape 1 = choix du mode, étape 2 = nombre de joueurs (mode papier) -->
 <div class="play-mode-modal" id="play-mode-modal" style="display:none">
   <div class="play-mode-content">
     <button type="button" class="play-mode-close" onclick="closePlayModal()">Fermer</button>
-    <h2 class="play-mode-title">Nombre de joueurs</h2>
-    <div class="play-mode-options" id="play-mode-options"><!-- rendu par renderModeButtons() --></div>
-    <div class="play-options">
-      <label class="angel-option">
-        <input type="checkbox" id="angel-option">
-        <span>Avec l'Ange gardien <small>16 joueurs</small></span>
-      </label>
-      <label class="angel-option vampire-option">
-        <input type="checkbox" id="vampire-option">
-        <span>Avec le Vampire <small>16 joueurs</small></span>
-      </label>
+    <div id="play-step-choice">
+      <h2 class="play-mode-title">Lancer une partie</h2>
+      <div class="play-choice-grid">
+        <button type="button" class="btn-chunky red play-choice-btn" onclick="showPlayPlayersStep()">Jouer</button>
+        <button type="button" class="btn-chunky live-btn play-choice-btn" onclick="liveCreateRoom()">Jouer avec les téléphones</button>
+      </div>
     </div>
-    <div class="play-live-sep">Avec les téléphones</div>
-    <div class="play-live-row">
-      <button type="button" class="btn-chunky live-btn" onclick="liveCreateRoom()">Créer un salon</button>
-      <button type="button" class="btn-chunky live-join-btn" onclick="liveShowJoin()">Rejoindre</button>
+    <div id="play-step-players" hidden>
+      <button type="button" class="play-mode-back" onclick="showPlayChoiceStep()">← Retour</button>
+      <h2 class="play-mode-title">Nombre de joueurs</h2>
+      <div class="play-mode-options" id="play-mode-options"><!-- rendu par renderModeButtons() --></div>
+      <div class="play-options">
+        <label class="angel-option">
+          <input type="checkbox" id="angel-option">
+          <span>Avec l'Ange gardien <small>16 joueurs</small></span>
+        </label>
+        <label class="angel-option vampire-option">
+          <input type="checkbox" id="vampire-option">
+          <span>Avec le Vampire <small>16 joueurs</small></span>
+        </label>
+      </div>
     </div>
   </div>
 </div>

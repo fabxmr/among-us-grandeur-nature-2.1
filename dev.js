@@ -137,7 +137,7 @@ function devInstallIframeBackend() {
 // ═══════════════════════════════════════════════════════════════════
 const devSim = {
   active: false,
-  count: 8,
+  count: 16,
   code: '',
   keyB64: '',
   db: {},
@@ -237,7 +237,7 @@ function devSyncFramesTheme() {
 
 async function devOpen(count) {
   devBindBus();
-  if (count != null) devSim.count = Math.max(LIVE_MIN, Math.min(LIVE_MAX, Number(count) || 8));
+  if (count != null) devSim.count = Math.max(LIVE_MIN, Math.min(LIVE_MAX, Number(count) || 16));
   devSim.active = true;
   document.body.classList.remove('in-game', 'in-live', 'in-player', 'on-accueil');
   document.body.classList.add('in-dev');

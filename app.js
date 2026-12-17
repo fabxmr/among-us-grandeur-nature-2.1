@@ -1468,12 +1468,25 @@ function toggleQuestTimer() {
 // Ouvre le modal "Combien de joueurs ?" : l'utilisateur choisit explicitement
 // le nombre de joueurs avant que la partie ne se lance. Le mode "exploration"
 // (boutons 8/12/16 de l'accueil) ne lance plus automatiquement la partie.
+function showPlayChoiceStep() {
+  const c = document.getElementById('play-step-choice');
+  const p = document.getElementById('play-step-players');
+  if (c) c.hidden = false;
+  if (p) p.hidden = true;
+}
+function showPlayPlayersStep() {
+  const c = document.getElementById('play-step-choice');
+  const p = document.getElementById('play-step-players');
+  if (c) c.hidden = true;
+  if (p) p.hidden = false;
+}
 function playGame() {
   const modal = document.getElementById('play-mode-modal');
   const angel = document.getElementById('angel-option');
   const vampire = document.getElementById('vampire-option');
   if (angel)   { try { angel.checked   = localStorage.getItem(ANGEL_KEY)   === '1'; } catch {} }
   if (vampire) { try { vampire.checked = localStorage.getItem(VAMPIRE_KEY) === '1'; } catch {} }
+  showPlayChoiceStep();
   if (modal) modal.style.display = 'flex';
 }
 function closePlayModal() {

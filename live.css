@@ -3,20 +3,21 @@
    Salon MJ (tablette) + Interface joueur (mobile), style « Réunion d'urgence ».
 ═══════════════════════════════════════════════════════════════════ */
 
-/* ── Séparateur mode Téléphones dans la modale Jouer ──────────────── */
-.play-live-sep {
-  display: flex; align-items: center; gap: 12px;
-  margin: 18px 0 14px; color: var(--muted);
-  font: 800 12px 'Nunito', sans-serif; letter-spacing: .14em; text-transform: uppercase;
+/* ── Choix du mode dans la modale Jouer ───────────────────────────── */
+.play-choice-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.play-choice-btn { width: 100%; min-height: 62px; font-size: 20px; }
+.play-mode-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-bottom: 10px; padding: 4px 12px;
+  border: 3px solid var(--ink); border-radius: 12px;
+  background: var(--box); color: var(--text); box-shadow: 0 3px 0 var(--ink);
+  font: 700 14px 'Fredoka', sans-serif;
 }
-.play-live-sep::before, .play-live-sep::after { content: ''; flex: 1; height: 2px; background: var(--line); }
-.play-live-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
-@media (max-width: 480px) { .play-live-row { grid-template-columns: 1fr; } }
+.play-mode-back:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .btn-chunky.live-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--purple); color: #fff; text-shadow: var(--ol-sm);
 }
-.btn-chunky.live-join-btn { background: var(--btn-bg); color: var(--text); }
 
 /* ── Mode plein écran pour salon MJ et écran téléphone ────────────── */
 body.in-live nav.tabs,

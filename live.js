@@ -609,19 +609,22 @@ function liveAssignColors() {
   if (Object.keys(updates).length) live.db.update(`rooms/${live.code}/players`, updates).catch(() => {});
 }
 
-// Réglages : valeurs conseillées selon le nombre de joueurs, que le MJ peut changer
+// Réglages : base 16 joueurs à l'ouverture du salon, puis valeurs conseillées
+// selon l'effectif connecté (toujours modifiables par le MJ).
 const liveMaxImp = n => Math.max(1, Math.floor(n / 4));
 function liveDefaults(n) {
+  const eff = n < LIVE_MIN ? LIVE_MAX : n;
   return {
-    imp: n <= 8 ? 1 : n <= 12 ? 2 : 3,
-    durationMin: n <= 8 ? 20 : n <= 12 ? 30 : 40,
-    sheriff: n >= 10, engineer: n >= 14, angel: false, vampire: false,
+    imp: eff <= 8 ? 1 : eff <= 12 ? 2 : 3,
+    durationMin: eff <= 8 ? 20 : eff <= 12 ? 30 : 40,
+    sheriff: eff >= 10, engineer: eff >= 14, angel: false, vampire: false,
   };
 }
 function liveSettings(n) {
+  const eff = n < LIVE_MIN ? LIVE_MAX : n;
   const out = liveDefaults(n), s = (live.meta && live.meta.settings) || {};
   Object.keys(out).forEach(k => { if (s[k] != null) out[k] = s[k]; });
-  out.imp = Math.max(1, Math.min(out.imp, liveMaxImp(n)));
+  out.imp = Math.max(1, Math.min(out.imp, liveMaxImp(eff)));
   return out;
 }
 function liveSpecialCount(s) { return (s.sheriff ? 1 : 0) + (s.engineer ? 1 : 0) + (s.angel ? 1 : 0); }
@@ -641,9 +644,10 @@ function liveStartProblem(n, s) {
 }
 function liveStep(key, delta) {
   const n = livePlayerList().length;
+  const eff = n < LIVE_MIN ? LIVE_MAX : n;
   const s = liveSettings(n);
   let v;
-  if (key === 'imp') v = Math.max(1, Math.min(s.imp + delta, liveMaxImp(n)));
+  if (key === 'imp') v = Math.max(1, Math.min(s.imp + delta, liveMaxImp(eff)));
   else v = Math.max(10, Math.min(s.durationMin + delta * 5, 60));
   live.db.update(`rooms/${live.code}/meta/settings`, { [key]: v }).catch(() => {});
 }
@@ -1151,10 +1155,6 @@ function liveRenderHostEnd() {
 // ═══════════════════════════════════════════════════
 // JOUEUR (téléphone)
 // ═══════════════════════════════════════════════════
-function liveShowJoin() {
-  closePlayModal();
-  livePlayerOpen('');
-}
 function livePlayerShell(body) {
   const me = live.players && live.db ? live.players[live.db.uid] : null;
   const chip = me && me.color != null ? liveChipHTML({ ...me, uid: live.db.uid }, false) : '';
