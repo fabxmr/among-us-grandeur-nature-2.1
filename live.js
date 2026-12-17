@@ -263,16 +263,55 @@ function liveQRSvg(text) {
 
 // ═══════════════════════════════════════════════════
 // TIRAGE DES MISSIONS
-// N joueurs = N missions (n°1 à N), chacune sur 3 cartes, 3 par carte.
+// En mode Téléphones : chaque joueur reçoit 1 mini-jeu téléphone + 2 défis
+// physiques, sur mCount = n (pair) ou n + 1 (impair, max 16) missions actives
+// pour garder moitié mini-jeux / moitié défis physiques (≤ 2 joueurs par
+// mini-jeu, ≤ 4 joueurs par défi physique ; exactement 2 et 4 si n est pair).
 // Règles absolues (celles du jeu papier) : 3 missions différentes, une à
 // l'étage et une au RDC au moins, jamais deux fois la même salle.
 // Règles visées autant que possible : aucune mission commune entre
-// Impostors, et deux cartes n'ont pas plus d'une mission en commun (à 6 ou
-// 7 joueurs, cette dernière est impossible à tenir partout).
+// Impostors, et deux cartes n'ont pas plus d'une mission en commun.
 // ═══════════════════════════════════════════════════
+const liveMissionCount = n => Math.min(16, n + (n % 2));
+
 function liveDealMissions(n, impFlags) {
+  const mCount = liveMissionCount(n);
   const floorOf = id => MISSION_FLOOR_BY_ID[id];
   const roomOf = id => MISSIONS_DATA[id - 1].room;
+  const ids = Array.from({ length: mCount }, (_, i) => i + 1);
+  const isMg = id => typeof liveMinigameFor === 'function' && Boolean(liveMinigameFor(id));
+  const mgIds = ids.filter(isMg);
+  const physIds = ids.filter(id => !isMg(id));
+
+  // Pool mini-jeux : 2 par mission (moins 1 si n est impair, retiré côté étage/RDC majoritaire)
+  const buildMgPool = () => {
+    const pool = mgIds.flatMap(id => [id, id]);
+    if (pool.length > n) {
+      const et = mgIds.filter(id => floorOf(id) === 'etage');
+      const rdc = mgIds.filter(id => floorOf(id) === 'rdc');
+      const dropFrom = et.length > rdc.length ? et : rdc.length > et.length ? rdc : mgIds;
+      const drop = dropFrom[Math.floor(Math.random() * dropFrom.length)];
+      pool.splice(pool.indexOf(drop), 1);
+    }
+    return liveShuffle(pool);
+  };
+  // Pool défis physiques : 4 par mission (moins 2 si n est impair, équilibré étage/RDC)
+  const buildPhysPool = () => {
+    const pool = physIds.flatMap(id => [id, id, id, id]);
+    if (pool.length > 2 * n) {
+      const et = liveShuffle(physIds.filter(id => floorOf(id) === 'etage'));
+      const rdc = liveShuffle(physIds.filter(id => floorOf(id) === 'rdc'));
+      const drops = et.length > rdc.length ? [et[0], et[1] ?? rdc[0]]
+        : rdc.length > et.length ? [rdc[0], rdc[1] ?? et[0]]
+        : [et[0], rdc[0]];
+      drops.forEach(d => {
+        const idx = pool.indexOf(d);
+        if (idx >= 0) pool.splice(idx, 1);
+      });
+    }
+    return liveShuffle(pool);
+  };
+
   const cardCost = c => {
     let k = 0;
     if (c[0] === c[1] || c[0] === c[2] || c[1] === c[2]) k += 1000;
@@ -280,10 +319,6 @@ function liveDealMissions(n, impFlags) {
     if (!fl.includes('etage') || !fl.includes('rdc')) k += 1000;
     const rm = c.map(roomOf);
     if (rm[0] === rm[1] || rm[0] === rm[2] || rm[1] === rm[2]) k += 1000;
-    if (typeof liveMinigameFor === 'function') {
-      const mgs = c.filter(id => liveMinigameFor(id)).length;
-      if (mgs === 0 || mgs === 3) k += 20;
-    }
     return k;
   };
   const cost = cards => {
@@ -291,24 +326,30 @@ function liveDealMissions(n, impFlags) {
     for (let i = 0; i < n; i++) {
       k += cardCost(cards[i]);
       for (let j = i + 1; j < n; j++) {
-        const s = cards[i].filter(x => cards[j].includes(x)).length;
+        const s = (cards[i][0] === cards[j][0] ? 1 : 0)
+          + (cards[i][1] === cards[j][1] || cards[i][1] === cards[j][2] ? 1 : 0)
+          + (cards[i][2] === cards[j][1] || cards[i][2] === cards[j][2] ? 1 : 0);
         if (impFlags[i] && impFlags[j]) k += 50 * s;
         if (s > 1) k += 10 * (s - 1);
       }
     }
     return k;
   };
-  const ids = Array.from({ length: n }, (_, i) => i + 1);
+
   let best = null, bestCost = Infinity;
-  for (let restart = 0; restart < 12 && bestCost > 0; restart++) {
-    const pool = liveShuffle(ids.flatMap(id => [id, id, id]));
-    const cards = Array.from({ length: n }, (_, i) => pool.slice(i * 3, i * 3 + 3));
+  for (let restart = 0; restart < 16 && bestCost > 0; restart++) {
+    const mgPool = buildMgPool();
+    const physPool = buildPhysPool();
+    // Colonne 0 = mini-jeu, colonnes 1-2 = défis physiques : l'invariant 1+2 est garanti par construction
+    const cards = Array.from({ length: n }, (_, i) => [mgPool[i], physPool[i * 2], physPool[i * 2 + 1]]);
     let cur = cost(cards);
     if (cur < bestCost) { bestCost = cur; best = cards.map(c => [...c].sort((x, y) => x - y)); }
-    for (let it = 0; it < 3000 && bestCost > 0; it++) {
+    for (let it = 0; it < 4000 && bestCost > 0; it++) {
       const a = Math.floor(Math.random() * n), b = Math.floor(Math.random() * n);
       if (a === b) continue;
-      const i = Math.floor(Math.random() * 3), j = Math.floor(Math.random() * 3);
+      let i, j;
+      if (Math.random() < 0.34) { i = 0; j = 0; }
+      else { i = 1 + Math.floor(Math.random() * 2); j = 1 + Math.floor(Math.random() * 2); }
       [cards[a][i], cards[b][j]] = [cards[b][j], cards[a][i]];
       const next = cost(cards);
       if (next <= cur || Math.random() < 0.002) cur = next;
@@ -719,7 +760,7 @@ async function liveStartGame() {
   const upd = {
     secrets, progress: null, actions: null, reveal: null,
     'meta/status': 'playing',
-    'meta/game': { n, missions: n, imp: s.imp, sheriff: s.sheriff, engineer: s.engineer, angel: s.angel, vampire: s.vampire, durationMin: s.durationMin, startedAt: now },
+    'meta/game': { n, missions: liveMissionCount(n), imp: s.imp, sheriff: s.sheriff, engineer: s.engineer, angel: s.angel, vampire: s.vampire, durationMin: s.durationMin, startedAt: now },
     'meta/timer': { endAt: now + s.durationMin * 60000 },
     'meta/trackers': null, 'meta/sabotage': null, 'meta/sabotageMiss': null, 'meta/angelUsed': null,
     'meta/meeting': null, 'meta/buzzBy': null, 'meta/buzzCooldownUntil': null, 'meta/result': null,

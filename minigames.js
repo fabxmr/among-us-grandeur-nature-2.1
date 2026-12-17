@@ -1,9 +1,9 @@
 // ═══════════════════════════════════════════════════════════════════
-// AMONG US · Mini-jeux téléphone (mode Téléphones, mixte 50/50)
-// 8 des 16 missions deviennent des mini-jeux rapides sur téléphone
+// AMONG US · Mini-jeux téléphone (mode Téléphones, 1 mini-jeu + 2 défis)
+// 8 des 16 missions sont des mini-jeux rapides sur téléphone
 // (10 à 25 s, jouables à une main, sans son, 100 % locaux).
 // Les 8 autres missions restent des défis physiques muraux.
-// Répartition équilibrée Étage/RDC et 50/50 pour 6, 8, 10, 12, 14 et 16 joueurs.
+// Chaque joueur reçoit 1 mini-jeu (≤ 2 joueurs/mini-jeu) et 2 défis (≤ 4 joueurs/défi).
 // ═══════════════════════════════════════════════════════════════════
 
 const LIVE_MINIGAMES = {
