@@ -26,8 +26,52 @@ body.in-dev #tab-dev { max-width: none; padding: 12px 16px 18px; }
 body.in-live #tab-live { max-width: 1400px; padding: 18px 20px 28px; }
 body.in-player { height: 100vh; height: 100dvh; overflow: hidden; }
 body.in-player #tab-player {
-  max-width: 520px; height: 100%; padding: 10px 12px 12px;
+  max-width: 520px; height: 100%; padding: 12px 14px 16px;
   display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* Suivi MJ en partie (mode Téléphones) : 0 scroll vertical sur tablette/PC */
+@media (min-width: 901px) {
+  body.in-live-game { height: 100vh; height: 100dvh; overflow: hidden; }
+  body.in-live-game #tab-live {
+    max-width: 1400px; height: 100%; padding: 10px 16px 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .live-shell.live-game { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .live-shell.live-game .game-head { flex: none; gap: 8px 12px; }
+  .live-shell.live-game .game-title { font-size: 26px; }
+  .live-shell.live-game .quest-timer-bar { height: 50px; padding: 0 8px 0 16px; border-radius: 15px; }
+  .live-shell.live-game .live-timer-display { font-size: 30px; }
+  .live-shell.live-game .live-timer-btn { width: 34px; height: 34px; }
+  .live-shell.live-game .live-timer-btn::before { border-width: 7px 0 7px 11px; }
+  .live-shell.live-game .live-timer-btn.is-running::before { width: 4px; height: 14px; box-shadow: 7px 0 0 var(--chip-bg); }
+  .live-shell.live-game .live-status-banner { flex: none; padding: 6px 12px; border-radius: 13px; }
+  .live-shell.live-game .quest-progress { flex: none; gap: 12px; }
+  .live-shell.live-game .quest-progress-bar { height: 24px; }
+  .live-shell.live-game .live-meeting-alert,
+  .live-shell.live-game .live-angel-alert { flex: none; padding: 8px 12px; border-radius: 14px; }
+  .live-shell.live-game .live-meeting-alert-txt strong { font-size: 17px; }
+  .live-shell.live-game .live-meeting-alert-txt span { font-size: 13px; }
+  .live-shell.live-game .live-game-body { flex: 1; min-height: 0; align-items: stretch; gap: 14px; }
+  .live-shell.live-game .live-left-col { min-height: 0; gap: 10px; }
+  .live-shell.live-game .live-missions-grid { padding: 10px; gap: 6px; }
+  .live-shell.live-game .tracker-row { gap: 8px; }
+  .live-shell.live-game .tracker-card { min-height: 58px; padding: 8px 10px; gap: 9px; }
+  .live-shell.live-game .players-panel { min-height: 0; display: flex; flex-direction: column; padding: 10px 12px; }
+  .live-shell.live-game .players-panel-header { flex: none; margin: 0 2px 8px; }
+  .live-shell.live-game .players-list {
+    flex: 1; min-height: 0;
+    max-height: calc(var(--rows, 8) * 58px + (var(--rows, 8) - 1) * 6px);
+    grid-template-rows: repeat(var(--rows, 8), minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  .live-shell.live-game .player-card {
+    height: 100%; min-height: 0; max-height: 58px;
+    padding: 0 8px 0 4px; grid-template-columns: 44px minmax(0, 1fr) 54px;
+  }
+  .live-shell.live-game .player-card-svg { width: 42px; height: 100%; max-height: 48px; padding: 2px 0; }
+  .live-shell.live-game .player-card-name { font-size: 15px; }
+  .live-shell.live-game .pulse { width: 54px; height: 22px; }
 }
 
 /* ── Salon d'attente MJ (tablette) ────────────────────────────────── */
@@ -169,7 +213,7 @@ body.in-player #tab-player {
 .end-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 18px; }
 
 /* ── Interface téléphone joueur (?join=CODE) ──────────────────────── */
-.player-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.player-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 .player-topbar {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
@@ -198,7 +242,7 @@ body.in-player #tab-player {
 }
 .secret-role-cover {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 14px; background: var(--nav-bg); color: #fff;
+  padding: 12px 16px; background: var(--nav-bg); color: #fff;
 }
 .secret-role-cover strong { font: 700 18px 'Fredoka', sans-serif; }
 .secret-role-pill {
@@ -242,29 +286,35 @@ body.in-player #tab-player {
 
 /* Missions individuelles sur téléphone */
 .player-missions {
-  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
+}
+.player-missions-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px; color: var(--muted);
+  font: 800 12px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase;
 }
 .player-mission-card {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 12px; background: var(--card); border: 4px solid var(--ink); border-radius: 16px;
-  box-shadow: 0 3px 0 var(--ink); transition: background .2s;
+  flex: 1; min-height: 56px; max-height: 124px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; background: var(--card); border: 4px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink); transition: background .2s;
 }
 .player-mission-card.done { background: #d9f7dc; }
 [data-theme="dark"] .player-mission-card.done { background: #1a3727; }
 .player-mission-num {
-  flex: none; min-width: 56px; height: 38px; display: grid; place-items: center;
-  border: 3px solid var(--ink); border-radius: 11px;
-  color: #fff; text-shadow: var(--ol-sm); font: 700 17px 'Fredoka', sans-serif;
+  flex: none; min-width: 62px; height: 46px; display: grid; place-items: center;
+  border: 3px solid var(--ink); border-radius: 12px;
+  color: #fff; text-shadow: var(--ol-sm); font: 700 19px 'Fredoka', sans-serif;
 }
 .player-mission-num.etage { background: var(--E); }
 .player-mission-num.rdc   { background: var(--R); }
 .player-mission-info { flex: 1; min-width: 0; }
-.player-mission-floor { font: 800 11px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.player-mission-state { font: 700 14.5px 'Fredoka', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-mission-floor { font: 800 11.5px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.player-mission-state { font: 700 16.5px 'Fredoka', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-mission-btn {
-  flex: none; padding: 8px 13px; border: 3px solid var(--ink); border-radius: 11px;
+  flex: none; padding: 11px 16px; border: 3px solid var(--ink); border-radius: 13px;
   background: var(--green); color: #fff; text-shadow: var(--ol-sm);
-  font: 700 14.5px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink);
+  font: 700 16px 'Fredoka', sans-serif; box-shadow: 0 3px 0 var(--ink);
 }
 .player-mission-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .player-mission-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 0 3px 0 var(--ink); }
@@ -652,18 +702,30 @@ body.in-player #tab-player {
 .dev-phone-bezel { flex: 1; display: flex; flex-direction: column; background: var(--bg); }
 
 /* ── Buzz & Report (boutons joueur, bandeau MJ, alerte plein écran) ── */
-.player-meeting-bar { flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.meeting-action { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.player-meeting-bar { flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.meeting-action { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .meeting-action-lbl {
-  font: 700 13.5px 'Fredoka', sans-serif; letter-spacing: .06em; color: var(--text);
+  font: 700 14.5px 'Fredoka', sans-serif; letter-spacing: .06em; color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .player-report-btn,
 .player-buzz-btn {
-  width: 100%; min-height: 54px; padding: 6px;
+  width: 100%; min-height: 68px; padding: 8px; border-radius: 18px;
 }
 .player-report-btn .meeting-btn-icon,
-.player-buzz-btn .tool-icon { width: 38px; height: 32px; flex: none; display: block; }
+.player-buzz-btn .tool-icon { width: 44px; height: 38px; flex: none; display: block; }
+@media (max-height: 700px) {
+  body.in-player #tab-player { padding: 8px 12px 10px; }
+  .player-shell { gap: 8px; }
+  .secret-role-cover { padding: 9px 14px; }
+  .player-missions { gap: 7px; }
+  .player-mission-card { padding: 7px 10px; max-height: 82px; }
+  .player-mission-num { min-width: 54px; height: 38px; font-size: 16px; }
+  .player-mission-state { font-size: 14.5px; }
+  .player-mission-btn { padding: 8px 12px; font-size: 14px; }
+  .player-report-btn, .player-buzz-btn { min-height: 52px; }
+  .player-report-btn .meeting-btn-icon, .player-buzz-btn .tool-icon { width: 36px; height: 30px; }
+}
 .player-report-btn {
   background: #ff7a1a; color: #fff; text-shadow: var(--ol-sm);
 }

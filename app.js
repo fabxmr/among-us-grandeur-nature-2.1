@@ -520,7 +520,7 @@ function renderPlayersPanel() {
         <span class="players-panel-title">Équipage</span>
         <span class="players-panel-count">${alive} / ${total} en vie</span>
       </div>
-      <div class="players-list">${slots}</div>
+      <div class="players-list" style="--rows:${Math.max(1, Math.ceil(roster.length / 2))}">${slots}</div>
     </div>
   `;
 }

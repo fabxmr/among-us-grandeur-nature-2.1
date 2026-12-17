@@ -456,6 +456,7 @@ const live = { role: null, code: null, db: null, unsubs: [] };
 function liveReset(role) {
   liveUnsubAll();
   if (typeof mgClose === 'function') mgClose();
+  document.body.classList.remove('in-live-game');
   clearInterval(live.timerLoop);
   clearInterval(live.ghostLoop);
   clearInterval(live.buzzCdLoop);
@@ -475,14 +476,14 @@ function liveUnsubAll() {
   live.unsubs = [];
 }
 function liveEnter(kind) {
-  document.body.classList.remove('in-game', 'in-live', 'in-player', 'on-accueil');
+  document.body.classList.remove('in-game', 'in-live', 'in-live-game', 'in-player', 'on-accueil');
   document.body.classList.add(kind === 'host' ? 'in-live' : 'in-player');
   showTab(kind === 'host' ? 'live' : 'player');
 }
 function liveLeave() {
   liveReset(null);
   releaseWakeLock();
-  document.body.classList.remove('in-live', 'in-player');
+  document.body.classList.remove('in-live', 'in-live-game', 'in-player');
   liveSetURL('');
   showTab('accueil');
 }
@@ -492,6 +493,7 @@ function liveErrorText(err) {
     : 'Connexion impossible. Vérifiez le réseau, puis réessayez.';
 }
 function liveRenderHostMsg(text, back = false) {
+  document.body.classList.remove('in-live-game');
   document.getElementById('tab-live').innerHTML = `<div class="live-shell"><div class="live-panel live-msg">
     <p>${text}</p>${back ? `<button type="button" class="btn-chunky small" onclick="liveLeave()">Retour à l'accueil</button>` : ''}
   </div></div>`;
@@ -668,6 +670,7 @@ function liveChipHTML(p, kick) {
 }
 
 function liveRenderHostLobby() {
+  document.body.classList.remove('in-live-game');
   const list = livePlayerList();
   const n = list.length;
   const s = liveSettings(n);
@@ -675,7 +678,7 @@ function liveRenderHostLobby() {
   const url = liveJoinURL(live.code);
   const toggle = (key, label) => `<label class="live-toggle"><input type="checkbox"${s[key] ? ' checked' : ''} onchange="liveSetOption('${key}', this.checked)">${label}</label>`;
   document.getElementById('tab-live').innerHTML = `
-    <div class="live-shell">
+    <div class="live-shell live-game">
       <div class="game-head">
         <h2 class="game-title">Salon</h2>
         <div class="game-actions">
@@ -986,6 +989,7 @@ function liveStopTimerLoop() {
 }
 
 function liveRenderHostGame() {
+  document.body.classList.add('in-live-game');
   const g = live.meta.game || {};
   const list = liveGamePlayers();
   const { done, target } = liveCrewProgress();
@@ -1053,7 +1057,7 @@ function liveRenderHostGame() {
   }).join('');
 
   document.getElementById('tab-live').innerHTML = `
-    <div class="live-shell">
+    <div class="live-shell live-game">
       <div class="game-head">
         <h2 class="game-title">Partie en cours</h2>
         <div class="game-actions">
@@ -1094,7 +1098,7 @@ function liveRenderHostGame() {
             <span class="players-panel-title">Équipage</span>
             <span class="players-panel-count">${aliveCount} / ${list.length} en vie</span>
           </div>
-          <div class="players-list">${cardsHTML}</div>
+          <div class="players-list" style="--rows:${Math.max(1, Math.ceil(list.length / 2))}">${cardsHTML}</div>
         </div>
       </div>
     </div>`;
@@ -1128,6 +1132,7 @@ function liveRevealHTML(reveal) {
       <span class="live-reveal-role ${role}">${LIVE_ROLE_NAME[role] || ''}</span></div>`).join('')}</div>`;
 }
 function liveRenderHostEnd() {
+  document.body.classList.remove('in-live-game');
   const reveal = {};
   Object.entries(live.secrets).forEach(([uid, sec]) => { reveal[uid] = sec.role; });
   document.getElementById('tab-live').innerHTML = `
@@ -1443,7 +1448,9 @@ function livePlayerGameHTML(me) {
       </div>`;
   }
 
-  const missions = (sec.missions || []).map(mi => {
+  const missionIds = sec.missions || [];
+  const doneCount = missionIds.filter(mi => liveTicked(live.myProgress, mi)).length;
+  const missions = missionIds.map(mi => {
     const done = liveTicked(live.myProgress, mi);
     const floor = MISSION_FLOOR_BY_ID[mi];
     const mg = typeof liveMinigameFor === 'function' ? liveMinigameFor(mi) : null;
@@ -1499,7 +1506,7 @@ function livePlayerGameHTML(me) {
   return `${secretCard}
     ${deadBanner}
     ${power}
-    ${waitingGhost ? '' : `<div class="player-missions${inMeeting ? ' meeting-locked' : ''}">${missions}</div>`}
+    ${waitingGhost ? '' : `<div class="player-missions${inMeeting ? ' meeting-locked' : ''}"><div class="player-missions-head"><span>Missions</span><span>${doneCount} / ${missionIds.length}</span></div>${missions}</div>`}
     ${meetingBar}`;
 }
 

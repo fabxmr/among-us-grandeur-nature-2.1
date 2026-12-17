@@ -592,6 +592,51 @@ body.on-accueil .tabs, body.in-game .tabs { display: none; }
 /* ── Partie en cours ──────────────────────────────────────────────── */
 body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
 #tab-quests > .section-title { display: none; }
+@media (min-width: 1001px) {
+  body.in-game { height: 100vh; height: 100dvh; overflow: hidden; }
+  body.in-game #tab-quests {
+    height: 100%; padding: 10px 16px 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  body.in-game .quest-sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  body.in-game .game-head, body.in-game .quest-progress { flex: none; }
+  body.in-game .game-head { gap: 8px 12px; }
+  body.in-game .game-title { font-size: 26px; }
+  body.in-game .quest-timer-bar { height: 50px; padding: 0 8px 0 16px; border-radius: 15px; }
+  body.in-game .quest-timer-display { font-size: 30px; }
+  body.in-game .quest-timer-btn { width: 34px; height: 34px; }
+  body.in-game .quest-progress-bar { height: 24px; }
+  body.in-game .game-body { flex: 1; min-height: 0; align-items: stretch; gap: 14px; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 470px); }
+  body.in-game .quest-main { min-height: 0; gap: 10px; }
+  body.in-game .quest-blocks { flex: 0 1 auto; min-height: 0; gap: 8px 10px; }
+  body.in-game .quest-page { min-height: 0; display: flex; flex-direction: column; }
+  body.in-game .quest-rows { flex: 1; min-height: 0; gap: 6px; }
+  body.in-game .quest-row { flex: 1; min-height: 0; max-height: 50px; min-width: 0; }
+  body.in-game .tracker-row { flex: none; gap: 8px; }
+  body.in-game .tracker-card { min-height: 58px; padding: 8px 10px; gap: 9px; }
+  body.in-game .players-panel { min-height: 0; display: flex; flex-direction: column; padding: 10px 12px; }
+  body.in-game .players-panel-header { flex: none; margin: 0 2px 8px; }
+  body.in-game .players-list {
+    flex: 1; min-height: 0;
+    max-height: calc(var(--rows, 8) * 58px + (var(--rows, 8) - 1) * 6px);
+    grid-template-rows: repeat(var(--rows, 8), minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  body.in-game .player-card {
+    height: 100%; min-height: 0; max-height: 58px;
+    padding: 0 8px 0 4px; grid-template-columns: 44px minmax(0, 1fr) 54px;
+  }
+  body.in-game .player-card-svg { width: 42px; height: 100%; max-height: 48px; padding: 2px 0; }
+  body.in-game .player-card-name { font-size: 15px; }
+  body.in-game .pulse { width: 54px; height: 22px; }
+}
+@media (min-width: 1001px) and (max-width: 1180px) {
+  body.in-game .quest-row { gap: 6px; padding: 0 7px 0 6px; }
+  body.in-game .quest-row-num { min-width: 54px; height: 28px; font-size: 14px; }
+  body.in-game .quest-checkboxes { gap: 5px; }
+  body.in-game .quest-checkbox { width: 28px; height: 28px; border-radius: 8px; }
+  body.in-game .quest-checkbox.checked::after { left: 7px; top: 2px; width: 6px; height: 13px; border-width: 0 3px 3px 0; }
+}
 .quest-sheet { display: grid; gap: 16px; }
 .game-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; }
 .game-title { font: 700 32px 'Fredoka', sans-serif; margin-right: auto; }
