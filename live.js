@@ -464,6 +464,7 @@ const live = { role: null, code: null, db: null, unsubs: [] };
 function liveReset(role) {
   liveUnsubAll();
   if (typeof mgClose === 'function') mgClose();
+  liveHideQR();
   document.body.classList.remove('in-live-game', 'in-live-lobby');
   clearInterval(live.timerLoop);
   clearInterval(live.ghostLoop);
@@ -519,9 +520,25 @@ async function liveCreateRoom() {
   try { db = await liveBackend(); }
   catch (e) { return liveRenderHostMsg(liveErrorText(e), true); }
   live.db = db;
-  // Le salon précédent de cet appareil est effacé, prénoms compris
+  // Le salon précédent de cet appareil est effacé, prénoms compris. S'il a encore
+  // des joueurs (appli relancée depuis l'accueil, onglet fermé), on propose
+  // d'abord de le reprendre : rien ne s'efface sans toucher « Effacer ».
   const prev = liveHostRecord();
   if (prev) {
+    let meta = null, joueurs = 0;
+    try {
+      meta = await db.get(`rooms/${prev.code}/meta`);
+      if (meta && meta.hostUid === db.uid) joueurs = Object.keys((await db.get(`rooms/${prev.code}/players`)) || {}).length;
+    } catch (e) { return liveRenderHostMsg(liveErrorText(e), true); }
+    if (joueurs && prev.key) {
+      liveRenderHostMsg('Un salon est resté ouvert sur cet appareil.');
+      const etat = meta.status === 'playing' ? 'Une partie est en cours dans le salon' : 'Encore ouvert : le salon';
+      const reprendre = await appDialog({ title: 'Reprendre le salon ?', message: `${etat} ${prev.code} (${joueurs}\u00a0joueur${joueurs > 1 ? 's' : ''}).`, okLabel: 'Reprendre', cancelLabel: 'Nouveau salon' });
+      if (reprendre) { unlockAlarm(); return liveHostResume(prev.code); }
+      const effacer = await appDialog({ title: `Effacer le salon ${prev.code} ?`, message: 'Le salon et les prénoms sont effacés. Les téléphones sont déconnectés.', accent: 'red', okLabel: 'Effacer', cancelLabel: 'Annuler' });
+      if (!effacer) return liveLeave();
+      liveRenderHostMsg('Création du salon…');
+    }
     try { await db.remove(`rooms/${prev.code}`); } catch {}
     localStorage.removeItem(LIVE_HOST_KEY);
   }
@@ -539,7 +556,8 @@ async function liveCreateRoom() {
   liveRenderHostMsg('Impossible de créer le salon. Réessayez.', true);
 }
 
-// Rechargement de la tablette en cours de salon (?salon=CODE dans l'adresse)
+// Reprise du salon : tablette rechargée (?salon=CODE dans l'adresse) ou
+// « Reprendre » proposé par liveCreateRoom
 async function liveHostResume(code) {
   liveReset('host');
   liveEnter('host');
@@ -554,6 +572,7 @@ async function liveHostResume(code) {
     try { live.keyB64 = rec.key; live.key = await liveImportKey(rec.key); } catch {}
   }
   if (!live.key) return liveRenderHostMsg('Ce salon ne peut plus être repris sur cet appareil.', true);
+  requestWakeLock();   // la tablette ne doit pas se mettre en veille : c'est elle qui traite les Buzz et Report
   liveHostOpen(code);
 }
 
@@ -575,6 +594,7 @@ function liveHostOnChange() {
   if (live.role !== 'host' || live.meta === undefined || live.players === undefined) return;
   const m = live.meta;
   if (!m) { liveLeave(); liveToast('Le salon est fermé.'); return; }
+  if (m.status !== 'playing') liveHideQR();
   if (m.status === 'lobby') {
     live.ending = false;
     liveStopTimerLoop();
@@ -700,6 +720,32 @@ async function liveCopyJoinLink() {
   } catch {
     liveToast('Impossible de copier le lien.');
   }
+}
+
+// QR code en cours de partie : un joueur qui a fermé sa page le rescanne avec le
+// même téléphone et retrouve sa place. Hors de #tab-live : les mises à jour de
+// la partie ne le referment pas.
+function liveShowQR() {
+  if (!live.code || !live.keyB64) return;
+  let m = document.getElementById('live-qr-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'live-qr-modal';
+    m.className = 'live-qr-modal';
+    m.addEventListener('click', e => { if (e.target === m) liveHideQR(); });
+    document.body.appendChild(m);
+  }
+  m.innerHTML = `<div class="live-qr-card" role="dialog" aria-modal="true" aria-label="QR code du salon">
+      <div class="live-qr-box">${liveQRSvg(liveJoinURL(live.code))}</div>
+      <div class="live-qr-hint">Page fermée ? Rescanne avec le même téléphone.</div>
+      <button type="button" class="btn-chunky small" onclick="liveCopyJoinLink()">Copier le lien</button>
+      <button type="button" class="btn-chunky small red" onclick="liveHideQR()">Fermer</button>
+    </div>`;
+  m.hidden = false;
+}
+function liveHideQR() {
+  const m = document.getElementById('live-qr-modal');
+  if (m) { m.hidden = true; m.innerHTML = ''; }
 }
 
 function liveRenderHostLobby() {
@@ -947,11 +993,13 @@ async function liveHostProcessActions() {
     const valid = req.type === 'report' || validBuzz;
     const upd = { 'actions/meeting': null };
     if (valid) {
-      upd['meta/meeting'] = { type: req.type, by: req.by, at: req.at || live.db.now() };
+      // Heure de la tablette : le meeting commence quand l'alerte part (le minuteur s'y fige)
+      upd['meta/meeting'] = { type: req.type, by: req.by, at: live.db.now() };
       if (req.type === 'buzz') {
         upd[`meta/buzzBy/${req.by}`] = true;
         upd[`meta/trackers/${freeBuzz}`] = true;
       }
+      liveHideQR();   // l'alerte du meeting doit être visible
       livePlayMeetingSound(req.type);
     }
     try { await live.db.update(`rooms/${live.code}`, upd); }
@@ -963,9 +1011,12 @@ function liveAngelSeen() {
   live.db.update(`rooms/${live.code}/actions`, { angelSeen: true }).catch(() => {});
 }
 function liveEndMeeting() {
-  const wasBuzz = live.meta && live.meta.meeting && live.meta.meeting.type === 'buzz';
+  const mt = live.meta && live.meta.meeting;
   const upd = { 'meta/meeting': null, 'actions/meeting': null, 'meta/crewProgress': liveCrewProgress() };
-  if (wasBuzz) upd['meta/buzzCooldownUntil'] = live.db.now() + LIVE_BUZZ_COOLDOWN_MS;
+  // Le minuteur était figé : l'échéance est repoussée de la durée du meeting
+  const t = live.meta && live.meta.timer;
+  if (mt && mt.at && t && t.endAt) upd['meta/timer'] = { endAt: t.endAt + Math.max(0, live.db.now() - mt.at) };
+  if (mt && mt.type === 'buzz') upd['meta/buzzCooldownUntil'] = live.db.now() + LIVE_BUZZ_COOLDOWN_MS;
   live.db.update(`rooms/${live.code}`, upd).catch(() => {});
 }
 function livePlayMeetingSound(type) {
@@ -990,13 +1041,18 @@ function livePlayMeetingSound(type) {
   } catch {}
 }
 
-// Minuteur partagé : fin à une heure donnée (heure du serveur), ou temps restant en pause
+// Minuteur partagé : fin à une heure donnée (heure du serveur), ou temps restant
+// en pause. Pendant un meeting il est figé à l'heure du meeting (rien de plus à
+// écrire dans la base) ; liveEndMeeting repousse ensuite l'échéance d'autant.
 function liveRemaining() {
   const t = live.meta && live.meta.timer;
   if (!t) return 0;
-  return t.endAt ? Math.max(0, t.endAt - live.db.now()) : (t.remaining || 0);
+  if (!t.endAt) return t.remaining || 0;
+  const mt = live.meta.meeting;
+  return Math.max(0, t.endAt - ((mt && mt.at) || live.db.now()));
 }
 function liveToggleTimer() {
+  if (live.meta && live.meta.meeting) return;
   const t = (live.meta && live.meta.timer) || {};
   unlockAlarm();
   const timer = t.endAt ? { remaining: liveRemaining() } : { endAt: live.db.now() + (t.remaining || 0) };
@@ -1004,7 +1060,8 @@ function liveToggleTimer() {
 }
 function liveTimerTick() {
   const ms = liveRemaining();
-  const running = !!(live.meta && live.meta.timer && live.meta.timer.endAt);
+  const meeting = !!(live.meta && live.meta.meeting);
+  const running = !meeting && !!(live.meta && live.meta.timer && live.meta.timer.endAt);
   document.querySelectorAll('#tab-live .live-timer-display').forEach(el => {
     el.textContent = liveFmtTime(ms);
     el.classList.toggle('finished', ms <= 0);
@@ -1013,7 +1070,8 @@ function liveTimerTick() {
   });
   document.querySelectorAll('#tab-live .live-timer-btn').forEach(b => {
     b.classList.toggle('is-running', running);
-    b.setAttribute('aria-label', running ? 'Mettre le minuteur en pause' : 'Relancer le minuteur');
+    b.disabled = meeting;
+    b.setAttribute('aria-label', meeting ? 'Minuteur en pause pendant le meeting' : running ? 'Mettre le minuteur en pause' : 'Relancer le minuteur');
   });
   if (running && ms <= 0) liveEndGame('impostors', 'time');
 }
@@ -1109,13 +1167,13 @@ function liveRenderHostGame() {
           <button type="button" class="btn-chunky small" onclick="liveStopGame()">Arrêter</button>
         </div>
         <div class="quest-timer-bar">
-          <span class="quest-timer-label">Temps restant</span>
+          <span class="quest-timer-label">${live.meta.meeting ? 'En pause' : 'Temps restant'}</span>
           <span class="live-timer-display">${liveFmtTime(liveRemaining())}</span>
           <button type="button" class="live-timer-btn" onclick="liveToggleTimer()"></button>
         </div>
       </div>
       <div class="live-status-banner">
-        <span class="live-status-code">Salon <b>${live.code}</b></span>
+        <span class="live-status-code">Salon <b>${live.code}</b><button type="button" class="live-qr-open" onclick="liveShowQR()">QR code</button></span>
         <span class="live-start-summary">${list.length} joueurs : ${liveComposition(list.length, g)}</span>
       </div>
       <div class="quest-progress">

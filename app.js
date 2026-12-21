@@ -1880,8 +1880,8 @@ function buildLivret() {
     </div>
     <h3 class="livret-subh">Ouvrir et lancer le salon</h3>
     <ul class="live-steps">
-      <li>Sur la tablette : toucher <strong>Jouer</strong> puis <strong>Jouer avec les téléphones</strong> (ouvre un nouveau salon et efface le précédent).</li>
-      <li>Les joueurs scannent le <strong>QR code</strong> avec leur appareil photo. Si un téléphone ne scanne pas, utiliser <strong>Copier le lien</strong> pour lui transmettre l'adresse.</li>
+      <li>Sur la tablette : toucher <strong>Jouer</strong> puis <strong>Jouer avec les téléphones</strong>. Si un salon est resté ouvert, choisir <strong>Reprendre</strong> ou <strong>Nouveau salon</strong> (qui l'efface).</li>
+      <li>Les joueurs scannent le <strong>QR code</strong> avec leur appareil photo. Si un téléphone ne scanne pas, utiliser <strong>Copier le lien</strong>. En pleine partie, le bouton <strong>QR code</strong> le réaffiche : un joueur qui a fermé sa page retrouve sa place en rescannant.</li>
       <li>Chacun saisit son <strong>prénom</strong> (12 car. max) : il est chiffré par la clé du QR code. Tout le salon est <strong>effacé à la fermeture</strong>.</li>
       <li>Ajuster si besoin le nombre d'Impostors, la durée et les rôles spéciaux, puis toucher <strong>Lancer la partie</strong>.</li>
     </ul>
@@ -1897,7 +1897,7 @@ function buildLivret() {
     ['Écran joueur', "Rôle masqué par défaut (« Toucher pour voir »), 3 missions (1 mini-jeu + 2 défis) et barre globale Équipage. Les Impostors (et le Vampire) voient leurs complices et peuvent valider leurs missions au bluff."],
     ['Barre Équipage', "Visible en direct sur la tablette du MJ. Sur les téléphones, elle ne se met à jour qu'après chaque meeting : impossible de vérifier en direct si un suspect fait vraiment ses quêtes. La victoire par missions reste instantanée."],
     ['Report & Buzz', "Chaque joueur vivant dispose des boutons REPORT et BUZZ (3 Buzz max par partie, 1 par joueur, 60 s de recharge après un Buzz). L'alerte sonore et vibrante s'affiche en plein écran partout et verrouille les missions."],
-    ['Meeting', "Le minuteur passe en pause. Après le vote, le MJ élimine si besoin le joueur choisi sur la tablette puis touche Fin du meeting pour reprendre la partie et actualiser la barre des téléphones."],
+    ['Meeting', "Le minuteur passe en pause. Après le vote, le MJ élimine si besoin le joueur choisi sur la tablette puis touche Terminer le meeting : le minuteur repart et la barre des téléphones s'actualise."],
     ['Éliminations', "Un joueur éliminé attend 3 minutes avant de devenir Fantôme : ses missions restent masquées et un compte à rebours s'affiche sur son écran. Passé ce délai, il peut finir ses missions en silence."],
     ['Sabotage', "Une fois éliminé et devenu Fantôme, un Impostor (ou Vampire) peut déclencher le sabotage depuis son téléphone (1 fois par partie, hors meeting) : 3 missions validées sont annulées."],
     ['Ange gardien', "Option. Une fois éliminé, l'Ange choisit secrètement un joueur à bénir sur son téléphone : la tablette MJ affiche aussitôt le nom du joueur protégé pour le prochain vote."],
