@@ -1682,8 +1682,11 @@ function unlockAlarm() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
+    // iPhone / iPad : sans ça, le mode silencieux coupe aussi les alertes de l'appli
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     alarmCtx = alarmCtx || new Ctx();
-    if (alarmCtx.state === 'suspended') alarmCtx.resume();
+    // « suspended », ou « interrupted » sur iPhone après un verrouillage
+    if (alarmCtx.state !== 'running') alarmCtx.resume().catch(() => {});
   } catch {}
 }
 function playAlarm() {
@@ -1712,13 +1715,17 @@ function playAlarm() {
 // WAKE LOCK — empêche l'écran de s'éteindre pendant la partie
 // ═══════════════════════════════════════════════════
 let wakeLock = null;
+let wakeLockDemande = false;
 async function requestWakeLock() {
+  if (wakeLock || wakeLockDemande) return;
+  wakeLockDemande = true;
   try {
     if ('wakeLock' in navigator) {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
     }
   } catch {}
+  wakeLockDemande = false;
 }
 function releaseWakeLock() {
   if (wakeLock) { try { wakeLock.release(); } catch {} wakeLock = null; }
@@ -1728,6 +1735,15 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && timerEndAt && !wakeLock) {
     requestWakeLock();
   }
+});
+// Safari (iPhone, iPad) n'accorde le son et l'écran allumé que pendant un toucher
+// du doigt. Chaque toucher débloque le son, avant tout le reste : sur iPad, le
+// plein écran « consomme » le toucher. L'écran allumé, lui, se demande après
+// l'action du bouton, pour que « pause » ne le rallume pas.
+document.addEventListener('click', unlockAlarm, true);
+document.addEventListener('click', () => {
+  const salonEnPartie = typeof live !== 'undefined' && live.meta && live.meta.status === 'playing';
+  if (timerEndAt || salonEnPartie) requestWakeLock();
 });
 
 // ═══════════════════════════════════════════════════
@@ -2337,11 +2353,14 @@ function enterFullscreenOnFirstClick() {
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req) return;   // iPhone : pas de plein ecran pour une page
-  document.addEventListener('click', () => {
+  document.addEventListener('click', function pleinEcran(e) {
+    // Pas en touchant un champ de saisie : le changement d'affichage gênerait le clavier
+    if (e.target.closest('input, label, textarea, select')) return;
+    document.removeEventListener('click', pleinEcran);
     const already = document.fullscreenElement || document.webkitFullscreenElement
       || (window.innerHeight === screen.height && window.innerWidth === screen.width);   // F11 deja actif
     if (!already) Promise.resolve(req.call(el)).catch(() => {});
-  }, { once: true, capture: true });
+  });   // après le son et l'écran allumé, qui ont besoin du même toucher
 }
 
 injectRulesSpeciales();

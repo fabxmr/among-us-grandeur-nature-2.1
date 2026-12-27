@@ -1022,11 +1022,13 @@ function liveEndMeeting() {
 function livePlayMeetingSound(type) {
   try { if (navigator.vibrate) navigator.vibrate(type === 'buzz' ? [260, 90, 260, 90, 380] : [200, 80, 320]); } catch {}
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
+    // Le contexte audio débloqué par un toucher (unlockAlarm, app.js) : un contexte
+    // créé ici, hors de tout geste, reste muet sur iPhone et iPad
+    unlockAlarm();
+    const ctx = alarmCtx;
+    if (!ctx) return;
     const notes = type === 'buzz' ? [740, 520, 740, 520] : [620, 880, 620];
-    notes.forEach((freq, i) => {
+    const jouer = () => notes.forEach((freq, i) => {
       const osc = ctx.createOscillator(), gain = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.value = freq;
@@ -1037,7 +1039,10 @@ function livePlayMeetingSound(type) {
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(t); osc.stop(t + 0.15);
     });
-    setTimeout(() => { try { ctx.close(); } catch {} }, 1200);
+    if (ctx.state === 'running') return jouer();
+    // Contexte en sommeil : jouer seulement s'il repart tout de suite, jamais en retard
+    const demande = Date.now();
+    ctx.resume().then(() => { if (Date.now() - demande < 1500) jouer(); }).catch(() => {});
   } catch {}
 }
 

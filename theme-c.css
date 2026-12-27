@@ -90,7 +90,7 @@ body {
   font: 600 16px/1.45 'Nunito', system-ui, sans-serif;
   -webkit-user-select: none; user-select: none;   /* pas de sélection de texte */
 }
-button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 h1, h2, h3, h4, p { margin: 0; }
 
 .section { display: none; max-width: 1240px; margin: 0 auto; padding: 24px 20px 56px; }
@@ -638,8 +638,9 @@ body.in-game #tab-quests { max-width: 1400px; padding: 18px 20px 28px; }
   body.in-game .player-card {
     height: 100%; min-height: 0; max-height: 58px;
     padding: 0 8px 0 4px; grid-template-columns: 44px minmax(0, 1fr) 54px;
+    grid-template-rows: minmax(0, 1fr);
   }
-  body.in-game .player-card-svg { width: 42px; height: 100%; max-height: 48px; padding: 2px 0; }
+  body.in-game .player-card-svg { width: 42px; height: 100%; min-height: 0; max-height: 48px; padding: 2px 0; }
   body.in-game .player-card-name { font-size: 15px; }
   body.in-game .pulse { width: 54px; height: 22px; }
 }

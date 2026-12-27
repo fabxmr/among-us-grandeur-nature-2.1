@@ -75,8 +75,9 @@ body.in-player #tab-player {
   .live-shell.live-game .player-card {
     height: 100%; min-height: 0; max-height: 58px;
     padding: 0 8px 0 4px; grid-template-columns: 44px minmax(0, 1fr) 54px;
+    grid-template-rows: minmax(0, 1fr);
   }
-  .live-shell.live-game .player-card-svg { width: 42px; height: 100%; max-height: 48px; padding: 2px 0; }
+  .live-shell.live-game .player-card-svg { width: 42px; height: 100%; min-height: 0; max-height: 48px; padding: 2px 0; }
   .live-shell.live-game .player-card-name { font-size: 15px; }
   .live-shell.live-game .pulse { width: 54px; height: 22px; }
 }
@@ -240,7 +241,10 @@ body.in-live-lobby #tab-live {
 .end-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 18px; }
 
 /* ── Interface téléphone joueur (?join=CODE) ──────────────────────── */
-.player-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.player-shell {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px;
+  overflow-x: hidden; overflow-y: auto;   /* dernier recours : très petit écran ou téléphone à l'horizontale */
+}
 .player-topbar {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
@@ -334,8 +338,11 @@ body.in-live-lobby #tab-live {
 .player-ghost-banner strong { display: block; font: 700 15.5px 'Fredoka', sans-serif; color: var(--kw-purple); margin-bottom: 1px; }
 
 /* Missions individuelles sur téléphone */
+/* Les missions défilent quand l'écran est trop court (iPhone SE) : REPORT et BUZZ
+   restent en bas, et aucune mission ne sort de l'écran */
 .player-missions {
-  flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
+  flex: 1; min-height: 130px; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
+  overflow-y: auto; padding-bottom: 5px;
 }
 .player-missions-head {
   flex: none; display: flex; align-items: center; justify-content: space-between;
@@ -396,6 +403,8 @@ body.in-live-lobby #tab-live {
   background: var(--chip-bg); color: var(--chip-fg); box-shadow: 0 4px 0 var(--ink);
   font: 700 15px 'Fredoka', sans-serif; max-width: 92vw; text-align: center;
 }
+/* Sur le téléphone, le message s'affiche en haut : en bas, il recouvrait REPORT et BUZZ */
+body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 
 /* ── Compléments (09/12) : minuteur partagé, messages, attente, fin ── */
 /* Le minuteur du salon a ses propres classes : celles de la partie papier
