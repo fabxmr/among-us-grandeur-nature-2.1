@@ -31,10 +31,12 @@ body.in-player nav.tabs,
 body.in-dev nav.tabs { display: none !important; }
 body.in-dev #tab-dev { max-width: none; padding: 12px 16px 18px; }
 body.in-live #tab-live { max-width: 1400px; padding: 18px 20px 28px; }
-body.in-player { height: 100vh; height: 100dvh; overflow: hidden; }
+/* Téléphone : la page défile (petits écrans, grande police) ; REPORT et BUZZ restent
+   collés en bas, et le compte à rebours de réparation en haut */
+body.in-player { min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: contain; }
 body.in-player #tab-player {
-  max-width: 520px; height: 100%; padding: 12px 14px 16px;
-  display: flex; flex-direction: column; overflow: hidden;
+  max-width: 520px; min-height: 100vh; min-height: 100dvh; padding: 12px 14px 0;
+  display: flex; flex-direction: column;
 }
 
 /* Suivi MJ en partie (mode Téléphones) : 0 scroll vertical sur tablette/PC */
@@ -241,10 +243,8 @@ body.in-live-lobby #tab-live {
 .end-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 18px; }
 
 /* ── Interface téléphone joueur (?join=CODE) ──────────────────────── */
-.player-shell {
-  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px;
-  overflow-x: hidden; overflow-y: auto;   /* dernier recours : très petit écran ou téléphone à l'horizontale */
-}
+.player-shell { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.player-shell > :last-child:not(.player-meeting-bar):not(.player-meeting-active) { margin-bottom: 14px; }
 .player-topbar {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
@@ -338,11 +338,8 @@ body.in-live-lobby #tab-live {
 .player-ghost-banner strong { display: block; font: 700 15.5px 'Fredoka', sans-serif; color: var(--kw-purple); margin-bottom: 1px; }
 
 /* Missions individuelles sur téléphone */
-/* Les missions défilent quand l'écran est trop court (iPhone SE) : REPORT et BUZZ
-   restent en bas, et aucune mission ne sort de l'écran */
 .player-missions {
-  flex: 1; min-height: 130px; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
-  overflow-y: auto; padding-bottom: 5px;
+  flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding-bottom: 5px;
 }
 .player-missions-head {
   flex: none; display: flex; align-items: center; justify-content: space-between;
@@ -350,7 +347,7 @@ body.in-live-lobby #tab-live {
   font: 800 12px 'Nunito', sans-serif; letter-spacing: .12em; text-transform: uppercase;
 }
 .player-mission-card {
-  flex: 1; min-height: 56px; max-height: 124px;
+  flex: 1 0 auto; min-height: 56px; max-height: 124px;
   display: flex; align-items: center; gap: 12px;
   padding: 10px 14px; background: var(--card); border: 4px solid var(--ink); border-radius: 18px;
   box-shadow: 0 4px 0 var(--ink); transition: background .2s;
@@ -380,19 +377,26 @@ body.in-live-lobby #tab-live {
 .player-missions.meeting-locked { opacity: .42; filter: grayscale(.85); pointer-events: none; transition: opacity .18s, filter .18s; }
 
 /* Sabotage : mission bloquée, et écran de l'Ingénieur qui répare */
-.player-mission-card.repair { border-color: var(--red); }
+.player-mission-card.repair { flex: none; max-height: none; border-color: var(--red); }
 .player-repair {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 6px 14px; border: 4px solid var(--ink); border-radius: 16px;
   background: var(--red); color: #fff; text-shadow: var(--ol-sm);
   font: 700 19px 'Fredoka', sans-serif; letter-spacing: .06em;
 }
+.player-repair { position: sticky; top: 8px; z-index: 20; }
 .player-repair.ok { background: var(--green); justify-content: center; }
+/* Attente entre deux missions */
+.player-delay {
+  flex: none; padding: 7px 12px; text-align: center; border: 3px dashed var(--ink); border-radius: 14px;
+  background: var(--card); font: 700 15px 'Fredoka', sans-serif;
+}
+.player-delay b { font-size: 19px; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .player-repair-time b { font-size: 36px; font-variant-numeric: tabular-nums; margin-right: 4px; }
 .player-repair.urgent { animation: repairPulse .8s ease-in-out infinite; }
 @keyframes repairPulse { 50% { transform: scale(1.04); filter: brightness(1.2); } }
 .player-repair-ok { flex: none; width: 92px; text-align: center; font: 700 24px 'Fredoka', sans-serif; color: var(--green); }
-.sabotage-repair { margin-top: 4px; font: 800 13px 'Nunito', sans-serif; }
+.sabotage-repair { display: block; margin-top: 4px; font: 800 13px 'Nunito', sans-serif; }
 
 /* Pouvoir spécial fantôme sur téléphone (Sabotage / Ange) */
 .player-power-box {
@@ -401,7 +405,7 @@ body.in-live-lobby #tab-live {
   box-shadow: 0 3px 0 var(--ink);
 }
 .player-power-title { font: 700 15.5px 'Fredoka', sans-serif; }
-.player-power-box.angel-full { flex: 1; min-height: 0; }
+.player-power-box.angel-full { flex: 1 0 auto; }
 .player-power-box.angel-full .player-bless-grid { flex: 1; max-height: none; align-content: start; }
 .player-bless-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
@@ -489,7 +493,7 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 }
 .mg-modal[hidden] { display: none; }
 .mg-card {
-  width: min(440px, 100%); max-height: 92vh; overflow-y: auto;
+  width: min(440px, 100%); max-height: 92vh; max-height: calc(100dvh - 28px); overflow-y: auto;
   background: var(--card); border: 4px solid var(--ink); border-radius: 22px;
   box-shadow: 0 8px 0 var(--ink); display: flex; flex-direction: column;
 }
@@ -778,7 +782,10 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 .dev-phone-bezel { flex: 1; display: flex; flex-direction: column; background: var(--bg); }
 
 /* ── Buzz & Report (boutons joueur, bandeau MJ, alerte plein écran) ── */
-.player-meeting-bar { flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.player-meeting-bar {
+  flex: none; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  position: sticky; bottom: 0; z-index: 20; padding: 8px 0 10px; background: var(--bg);
+}
 .meeting-action { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .meeting-action-lbl {
   font: 700 14.5px 'Fredoka', sans-serif; letter-spacing: .06em; color: var(--text);
@@ -791,7 +798,7 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 .player-report-btn .meeting-btn-icon,
 .player-buzz-btn .tool-icon { width: 44px; height: 38px; flex: none; display: block; }
 @media (max-height: 700px) {
-  body.in-player #tab-player { padding: 8px 12px 10px; }
+  body.in-player #tab-player { padding: 8px 12px 0; }
   .player-shell { gap: 7px; }
   .secret-role-cover { padding: 8px 14px; }
   .secret-role-body { padding: 8px 12px; }
@@ -814,14 +821,14 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
   background: var(--red); color: #fff; text-shadow: var(--ol-sm);
 }
 .player-meeting-active {
-  flex: none; margin-top: auto;
+  flex: none; margin-top: auto; margin-bottom: 10px; position: sticky; bottom: 10px; z-index: 20;
   display: flex; flex-direction: column; gap: 2px;
   padding: 10px 12px; border: 4px solid var(--ink); border-radius: 16px;
   box-shadow: 0 3px 0 var(--ink);
   font: 700 13.5px/1.3 'Nunito', sans-serif;
 }
-.player-meeting-active.buzz   { background: #ff4d5e33; }
-.player-meeting-active.report { background: #ff7a1a33; }
+.player-meeting-active.buzz   { background: linear-gradient(#ff4d5e33, #ff4d5e33), var(--card); }
+.player-meeting-active.report { background: linear-gradient(#ff7a1a33, #ff7a1a33), var(--card); }
 .player-meeting-active strong { font: 700 16px 'Fredoka', sans-serif; }
 .player-meeting-active.buzz strong   { color: var(--kw-red); }
 .player-meeting-active.report strong { color: var(--kw-orange); }
@@ -840,12 +847,12 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 
 .meeting-overlay {
   position: fixed; inset: 0; z-index: 1250;
-  display: grid; place-items: center; padding: 18px;
+  display: flex; overflow-y: auto; padding: 18px;
   background: rgba(10, 14, 24, .82); backdrop-filter: blur(5px);
 }
 .meeting-overlay[hidden] { display: none; }
 .meeting-card {
-  width: min(410px, 100%); padding: 22px 20px; text-align: center;
+  width: min(410px, 100%); margin: auto; flex: none; padding: 22px 20px; text-align: center;
   border: 5px solid var(--ink); border-radius: 26px;
   box-shadow: 0 10px 0 var(--ink);
   display: flex; flex-direction: column; align-items: center; gap: 14px;

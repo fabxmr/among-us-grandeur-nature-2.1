@@ -450,15 +450,18 @@ function getTrackersHTML(mode) {
   const circles = keys => `<div class="tracker-circles">${keys.map(k => `<div class="tracker-circle" data-tracker="${k}"></div>`).join('')}</div>`;
   const tool = (cls, icon, title, body) =>
     `<div class="tracker-card ${cls}">${icon}<div class="tracker-body"><div class="tracker-title">${title}</div>${body}</div></div>`;
-  const sabotageHTML = sabotage.used
+  const restants = SABOTAGE_MAX - sabotage.n;
+  const effacees = sabotage.missions.length
+    ? `<span class="sabotage-used-missions">${sabotage.missions.map(n => `<span class="sabotage-mission-pill">N°${pad2(n)}</span>`).join('')}</span>` : '';
+  const sabotageHTML = restants <= 0
     ? `<div class="tracker-card sabotage-card used">
         <div class="tracker-body">
-          <div class="tracker-title">Sabotage déclenché</div>
-          <div class="sabotage-used-missions">${sabotage.missions.map(n => `<span class="sabotage-mission-pill">N°${pad2(n)}</span>`).join('')}</div>
+          <div class="tracker-title">Sabotages utilisés</div>
+          ${effacees}
         </div>
       </div>`
     : `<button type="button" class="tracker-card sabotage-card" onclick="triggerSabotage()">
-        <span class="tracker-body"><span class="tracker-title">Sabotage</span><span class="tracker-sub">Déclencher · 1 par partie</span></span>
+        <span class="tracker-body"><span class="tracker-title">Sabotage</span><span class="tracker-sub">Déclencher · ${restants} restant${restants > 1 ? 's' : ''}</span>${effacees}</span>
       </button>`;
   return `
     <div class="tracker-row">
@@ -582,8 +585,11 @@ function loadSabotage() {
 function saveSabotage(state) {
   localStorage.setItem(SABOTAGE_KEY, JSON.stringify(state));
 }
+const SABOTAGE_MAX = 2;   // par partie, un seul par Impostor (aussi utilisé par live.js)
 function getSabotageForMode(mode) {
-  return loadSabotage()[mode] || { used: false, missions: [] };
+  const s = loadSabotage()[mode] || {};
+  // « used » : partie enregistrée par une version à un seul sabotage
+  return { n: s.n != null ? s.n : (s.used ? 1 : 0), missions: s.missions || [] };
 }
 function setSabotageForMode(mode, value) {
   const all = loadSabotage();
@@ -768,7 +774,7 @@ function newGame() {
   const state = loadQuestProgress();
   Object.keys(state).forEach(k => { if (k.startsWith(prefix)) delete state[k]; });
   saveQuestProgress(state);
-  setSabotageForMode(mode, { used: false, missions: [] });
+  setSabotageForMode(mode, { n: 0, missions: [] });
   // Trackers (BUZZ + balle SHERIFF + Ange) pour ce mode : remise a zero
   const trackers = loadTrackers();
   Object.keys(trackers).forEach(k => { if (k.startsWith(prefix) || !k.includes('|')) delete trackers[k]; });
@@ -794,7 +800,7 @@ function newGame() {
 // courant (en privilegiant 3 missions distinctes), marque le sabotage comme utilise.
 async function triggerSabotage() {
   const mode = getCurrentMode();
-  if (getSabotageForMode(mode).used) return;
+  if (getSabotageForMode(mode).n >= SABOTAGE_MAX) return;
 
   const cfg = getModeConfig(mode);
   let state = loadQuestProgress();
@@ -816,12 +822,12 @@ async function triggerSabotage() {
   }
   const confirmed = await appDialog({
     title: 'Déclencher le sabotage ?',
-    message: '3 cases missions vont être effacées au hasard (1 seule fois par partie).',
+    message: '3 cases missions vont être effacées au hasard (2 sabotages par partie, un seul par Impostor).',
     accent: 'red',
     okLabel: 'Saboter',
     cancelLabel: 'Annuler',
   });
-  if (!confirmed || getSabotageForMode(mode).used) return;
+  if (!confirmed || getSabotageForMode(mode).n >= SABOTAGE_MAX) return;
   state = loadQuestProgress();
   eligible = MISSIONS_DATA
     .filter(m => m.id <= cfg.missions)
@@ -858,7 +864,7 @@ async function triggerSabotage() {
 
   const picked = [...affected].sort((a, b) => a - b);
   saveQuestProgress(state);
-  setSabotageForMode(mode, { used: true, missions: picked });
+  setSabotageForMode(mode, { n: getSabotageForMode(mode).n + 1, missions: picked });
 
   buildQuestSheet();
 
@@ -1864,7 +1870,7 @@ function buildLivret() {
     ['Éliminations', 'Toucher le joueur éliminé sur la tablette (Équipage). Si cela termine la partie, la tablette demande confirmation.'],
     ['Buzz', '3 par partie, un par joueur. Cocher un rond Buzz à chaque fois.'],
     ['Sheriff (12 & 16 j)', "Quand il élimine un Impostor ou le Vampire, cocher la balle. S'il vise un Crewmate, le rôle (et la balle) passe à la victime."],
-    ['Sabotage (12 & 16 j)', "Une fois par partie, jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
+    ['Sabotage (12 & 16 j)', "Deux par partie (un seul par Impostor), jamais pendant un meeting : l'Impostor fantôme le déclenche sur la tablette, 3 cases sont effacées. Pièce sabotée : pancarte côté rouge, 3 minutes."],
     ['Ange gardien (16 j)', "Option. Noter le joueur béni. Au vote suivant, s'il est le plus voté : annoncer « Protégé par l'Ange » et cocher la bénédiction."],
     ['Vampire (16 j)', "Option (remplace Écarlate). Peut éliminer jusqu'à 2 joueurs entre chaque meeting (1 max pour les autres Impostors). Compte comme un Impostor."],
     ['Fin de partie', 'La tablette annonce la victoire : missions terminées, Impostors éliminés, parité ou temps écoulé.'],
@@ -1910,12 +1916,12 @@ function buildLivret() {
 
   // 5) Mode Telephones : En partie (p. 10)
   const duringLive = [
-    ['Écran joueur', "Rôle masqué par défaut (« Toucher pour voir »), 3 missions (1 mini-jeu + 2 défis) et barre globale Équipage. Les Impostors (et le Vampire) voient leurs complices et peuvent valider leurs missions au bluff. Le lieu des défis n'est pas indiqué."],
+    ['Écran joueur', "Rôle masqué par défaut (« Toucher pour voir »), 3 missions (1 mini-jeu + 2 défis) et barre globale Équipage. Les Impostors (et le Vampire) voient leurs complices et peuvent valider leurs missions au bluff. Le lieu des défis n'est pas indiqué. Après une mission validée, 3 minutes de jeu avant la suivante."],
     ['Barre Équipage', "Visible en direct sur la tablette du MJ. Sur les téléphones, elle ne se met à jour qu'après chaque meeting : impossible de vérifier en direct si un suspect fait vraiment ses quêtes. La victoire par missions reste instantanée."],
     ['Report & Buzz', "Chaque joueur vivant dispose des boutons REPORT et BUZZ (3 Buzz max par partie, 1 par joueur, 60 s de recharge après un Buzz). L'alerte sonore et vibrante s'affiche en plein écran partout et verrouille les missions."],
     ['Meeting', "Le minuteur passe en pause. Après le vote, le MJ élimine si besoin le joueur choisi sur la tablette puis touche Terminer le meeting : le minuteur repart et la barre des téléphones s'actualise."],
     ['Éliminations', "Un joueur éliminé attend 3 minutes avant de devenir Fantôme : ses missions restent masquées et un compte à rebours s'affiche sur son écran. Passé ce délai, il peut finir ses missions en silence."],
-    ['Sabotage', "Un Impostor (ou Vampire) fantôme le déclenche sur son téléphone, 1 fois par partie, hors meeting : 3 missions validées sont annulées. 1 min après, l'Ingénieur, seul averti, a 3 min pour les refaire ; s'il échoue, les joueurs touchés l'apprennent et refont les leurs."],
+    ['Sabotage', "Un Impostor (ou Vampire) fantôme le déclenche sur son téléphone, hors meeting : 3 missions validées sont annulées. 2 par partie, 1 par Impostor, un à la fois. 1 min après, l'Ingénieur, seul averti, a 3 min pour les refaire ; s'il échoue, les joueurs touchés l'apprennent et refont les leurs."],
     ['Ange gardien', "Option. Une fois éliminé, l'Ange choisit secrètement un joueur à bénir sur son téléphone : la tablette MJ affiche aussitôt le nom du joueur protégé pour le prochain vote."],
     ['Sheriff & Ingénieur', "Sheriff : comme en mode Cartes, cocher sa balle sur la tablette. Ingénieur : répare les sabotages, sans pièce bloquée ni mission posthume. « Voir les rôles » permet au MJ de vérifier en secret."],
     ['Fin de partie', "Victoire automatique sur la tablette et tous les téléphones (missions, Impostors éliminés, parité ou temps écoulé). Fermer le salon en fin de séance pour effacer les données."],
@@ -2054,7 +2060,7 @@ function buildQuestsPrintPage() {
       ['Buzz', 3],
       cfg.sheriff ? ['Balle du Sheriff', 1] : null,
       mode === ANGEL_MODE ? ["Bénédiction de l'Ange (option)", 1] : null,
-      cfg.imp > 1 ? ['Sabotage', 1] : null,
+      cfg.imp > 1 ? ['Sabotage', SABOTAGE_MAX] : null,
     ].filter(Boolean);
     return `
       <div class="print-page quests-page">
