@@ -1923,7 +1923,7 @@ function buildLivret() {
     ['Éliminations', "Un joueur éliminé attend 3 minutes avant de devenir Fantôme : ses missions restent masquées et un compte à rebours s'affiche sur son écran. Passé ce délai, il peut finir ses missions en silence."],
     ['Sabotage', "Un Impostor (ou Vampire) fantôme le déclenche sur son téléphone, hors meeting : 3 missions validées sont annulées. 2 par partie, 1 par Impostor, un à la fois. 1 min après, l'Ingénieur, seul averti, a 3 min pour les refaire ; s'il échoue, les joueurs touchés l'apprennent et refont les leurs."],
     ['Ange gardien', "Option. Une fois éliminé, l'Ange choisit secrètement un joueur à bénir sur son téléphone : la tablette MJ affiche aussitôt le nom du joueur protégé pour le prochain vote."],
-    ['Sheriff & Ingénieur', "Sheriff : comme en mode Cartes, cocher sa balle sur la tablette. Ingénieur : répare les sabotages, sans pièce bloquée ni mission posthume. « Voir les rôles » permet au MJ de vérifier en secret."],
+    ['Sheriff & Ingénieur', "Sheriff : tire depuis sa carte Rôle. Impostor : éliminé, plus de balle. Sinon le Sheriff meurt et la cible devient Sheriff (avec ses missions). Ingénieur : répare les sabotages. « Voir les rôles » : contrôle secret du MJ."],
     ['Fin de partie', "Victoire automatique sur la tablette et tous les téléphones (missions, Impostors éliminés, parité ou temps écoulé). Fermer le salon en fin de séance pour effacer les données."],
   ];
   add('Mode Téléphones', 'En partie', `

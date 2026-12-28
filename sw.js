@@ -1,4 +1,4 @@
-const CACHE = 'among-us-v172';
+const CACHE = 'among-us-v173';
 const PRECACHE = [
   './',
   './index.html',

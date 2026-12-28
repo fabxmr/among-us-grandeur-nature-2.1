@@ -43,6 +43,7 @@ const LIVE_TARGETS_KEY = 'among-us:sabotage-cibles'; // missions retirées, à r
 const LIVE_MISSION_DELAY_MS = 3 * 60 * 1000;         // 3 min de jeu entre deux missions validées
 const LIVE_DELAY_KEY = 'among-us:delai:';            // + code:uid : ma dernière mission validée (téléphone)
 const LIVE_SABOTAGE_KEY = 'among-us:live-sabotages'; // sabotages de la partie et leurs auteurs (tablette)
+const LIVE_NOTICE_KEY = 'among-us:avis:';           // + code:uid : dernier avis de tir lu (téléphone)
 const LIVE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // sans I ni O (confondus avec 1 et 0)
 const LIVE_HOST_KEY = 'among-us:live-host:v2';       // dernier salon créé sur cet appareil : { code, key }
 const LIVE_PLAYER_KEY = 'among-us:live-key:';        // + code : clé du salon sur le téléphone (sessionStorage)
@@ -480,8 +481,10 @@ function liveReset(role) {
   clearInterval(live.repairLoop);
   clearInterval(live.delayLoop);
   liveHideRepairOverlay();
+  liveCloseShot();
+  liveHideNotice();
   Object.assign(live, {
-    role, code: null, timerLoop: null, ghostLoop: null, buzzCdLoop: null, repairLoop: null, repairAlerted: null, delayLoop: null, lastSabotageAction: null, ending: false, key: null, keyB64: null, names: new Map(),
+    role, code: null, timerLoop: null, ghostLoop: null, buzzCdLoop: null, repairLoop: null, repairAlerted: null, delayLoop: null, lastSabotageAction: null, lastShot: null, busyShot: false, shotSent: null, shotList: false, shotAlert: null, ending: false, key: null, keyB64: null, names: new Map(),
     meta: undefined, players: undefined, secrets: {}, progress: {}, actions: {},
     showRoles: false, busySabotage: false, busyMeeting: false,
     mySecret: null, myProgress: {}, reveal: null,
@@ -1101,6 +1104,169 @@ function liveSyncDelayTimer() {
   }, 500);
 }
 
+// ═══════════════════════════════════════════════════
+// SHERIFF : une balle. Sur un Impostor, il est éliminé et la balle est perdue. Sur un
+// Crewmate, c'est le Sheriff qui meurt et la cible devient Sheriff (avec ses propres
+// missions), et ainsi de suite. Le téléphone envoie la demande (actions/shot, à
+// autoriser dans les règles de la base) ; seule la tablette, qui connaît les rôles,
+// l'arbitre. Un Ingénieur ou un Ange visé garde son rôle et reçoit la balle en plus.
+// ═══════════════════════════════════════════════════
+const liveIsSheriff = sec => Boolean(sec && (sec.role === 'sheriff' || sec.sheriff));
+const liveBulletUsed = () => Boolean(live.meta && live.meta.trackers && live.meta.trackers.sheriff);
+async function liveDoShot({ by, target, at }) {
+  const base = `rooms/${live.code}`;
+  const tireur = live.secrets[by], vise = live.secrets[target];
+  const enVie = uid => Boolean(live.players[uid]) && live.players[uid].alive !== false;
+  const nom = uid => liveEsc((live.players[uid] || {}).name || '?');
+  // Message privé : chaque joueur ne peut lire que sa propre fiche secrète
+  const avis = (uid, type) => live.db.update(`${base}/secrets/${uid}`, { avis: { type, tir: at, at: live.db.now() } }).catch(() => {});
+  const valide = tireur && vise && by !== target && liveIsSheriff(tireur) && !liveBulletUsed()
+    && !live.meta.meeting && enVie(by) && enVie(target);
+  if (!valide) {
+    await live.db.remove(`${base}/actions/shot`).catch(() => {});
+    if (tireur) await avis(by, 'refuse');
+    return;
+  }
+  const touche = isImpostorRole(vise.role);
+  const mort = touche ? target : by;
+  const upd = { [`players/${mort}/alive`]: false, [`players/${mort}/deadAt`]: live.db.now() };
+  if (touche) upd['meta/trackers/sheriff'] = true;
+  else {
+    if (vise.role === 'crewmate') upd[`secrets/${target}/role`] = 'sheriff';
+    if (tireur.role === 'sheriff') upd[`secrets/${by}/role`] = 'crewmate';
+  }
+  await live.db.update(base, upd);   // tout ou rien
+  if (!touche) {
+    if (vise.role !== 'crewmate' && vise.role !== 'sheriff') await live.db.update(`${base}/secrets/${target}`, { sheriff: true })
+      .catch(() => liveToast('La base a refusé de transmettre la balle.'));
+    if (tireur.sheriff) await live.db.remove(`${base}/secrets/${by}/sheriff`).catch(() => {});
+  }
+  await avis(mort, touche ? 'abattu' : 'rate');
+  if (touche) await avis(by, 'touche'); else await avis(target, 'sheriff');
+  await live.db.remove(`${base}/actions/shot`).catch(() => {});
+  // Le nouveau Sheriff n'est pas nommé : il reste secret même si la tablette est vue
+  live.shotAlert = touche
+    ? `Tir du Sheriff : <strong>${nom(target)}</strong> était un Impostor, éliminé.`
+    : `Tir du Sheriff raté : <strong>${nom(by)}</strong> meurt à sa place.`;
+  liveHideQR();
+  if (live.meta && live.meta.status === 'playing') liveRenderHostGame();
+  const fin = liveOutcome(uid => uid !== mort && (live.players[uid] || {}).alive !== false);
+  if (fin) liveEndGame(fin.winner, fin.reason);
+}
+function liveShotSeen() {
+  live.shotAlert = null;
+  liveRenderHostGame();
+}
+
+// ═══════════════════════════════════════════════════
+// SHERIFF : côté téléphone
+// ═══════════════════════════════════════════════════
+function liveCanShoot() {
+  const me = live.players && live.db ? live.players[live.db.uid] : null;
+  return Boolean(live.meta && live.meta.status === 'playing' && !live.meta.meeting && me && me.alive !== false
+    && liveIsSheriff(live.mySecret) && !liveBulletUsed() && !live.shotSent);
+}
+function liveOpenShot() {
+  unlockAlarm();
+  if (!liveCanShoot()) return;
+  live.shotList = true;
+  liveRenderShot();
+}
+// Liste des joueurs vivants, tenue à jour tant qu'elle est ouverte
+function liveRenderShot() {
+  if (!live.shotList) return;
+  if (!liveCanShoot()) return liveCloseShot();
+  let el = document.getElementById('shot-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'shot-overlay';
+    el.className = 'meeting-overlay tir';
+    document.body.appendChild(el);
+  }
+  const cibles = Object.entries(live.players)
+    .filter(([uid, p]) => uid !== live.db.uid && p.alive !== false && p.name)
+    .sort((a, b) => String(a[1].name).localeCompare(String(b[1].name), 'fr'));
+  // Ne reconstruire que si les cibles changent : sinon la liste clignote à chaque mise à jour
+  const cle = cibles.map(([uid, p]) => uid + p.name).join('|');
+  if (!el.hidden && el.dataset.cle === cle) return;
+  el.dataset.cle = cle;
+  el.innerHTML = `<div class="meeting-card" role="dialog" aria-modal="true">
+      <div class="meeting-kicker">SHERIFF</div>
+      <div class="meeting-big-title">Ta balle</div>
+      <div class="shot-grid">${cibles.map(([uid, p]) => `<button type="button" class="player-bless-btn" onclick="liveShoot('${uid}')">${liveEsc(p.name)}</button>`).join('')}</div>
+      <button type="button" class="btn-chunky small" onclick="liveCloseShot()">Annuler</button>
+    </div>`;
+  el.hidden = false;
+}
+function liveCloseShot() {
+  live.shotList = false;
+  const el = document.getElementById('shot-overlay');
+  if (el) { el.hidden = true; el.innerHTML = ''; delete el.dataset.cle; }
+}
+async function liveShoot(uid) {
+  const p = live.players[uid];
+  if (!p || !liveCanShoot()) return;
+  const ok = await appDialog({ title: `Tirer sur ${p.name} ?`, message: '', accent: 'red', okLabel: 'Tirer', cancelLabel: 'Annuler' });
+  if (!ok || !liveCanShoot()) return;
+  liveCloseShot();
+  const at = live.db.now();
+  live.shotSent = at;
+  try { await live.db.set(`rooms/${live.code}/actions/shot`, { by: live.db.uid, target: uid, at }); }
+  catch { live.shotSent = null; liveToast('Tir refusé par la base : préviens le maître du jeu.'); }
+  livePlayerRender();
+}
+// Avis reçus sur sa fiche secrète, chacun signalé une fois
+const liveNoticeRead = avis => liveStored(LIVE_NOTICE_KEY).tir === avis.tir;
+const liveMarkNotice = avis => liveStore(LIVE_NOTICE_KEY, { tir: avis.tir });
+function liveSyncShot() {
+  const avis = live.mySecret && live.mySecret.avis;
+  if (!avis) return;
+  if (avis.tir === live.shotSent) live.shotSent = null;
+  if (liveNoticeRead(avis)) return;
+  if (avis.type === 'abattu' || avis.type === 'rate') {
+    if (document.getElementById('notice-overlay')?.dataset.tir === String(avis.tir)) return;
+    liveShowNotice(avis);
+    livePlayMeetingSound('tir');
+  } else if (avis.type === 'sheriff') {
+    // Discret : rien en plein écran ni de son, la carte se referme et affiche « Nouveau »
+    if (live.avisVu !== avis.tir) {
+      live.avisVu = avis.tir;
+      live.revealed = false;
+      try { if (navigator.vibrate) navigator.vibrate(120); } catch {}
+      liveToast('Ta carte Rôle a changé.');
+      livePlayerRender();
+    }
+  } else {
+    liveMarkNotice(avis);
+    liveToast(avis.type === 'touche' ? 'Touché : c’était un Impostor. Plus de balle.' : 'Tir refusé : réessaie.');
+  }
+}
+function liveShowNotice(avis) {
+  let el = document.getElementById('notice-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'notice-overlay';
+    el.className = 'meeting-overlay mort';
+    document.body.appendChild(el);
+  }
+  el.dataset.tir = avis.tir;
+  el.innerHTML = `<div class="meeting-card" role="alertdialog" aria-modal="true">
+      <div class="meeting-kicker">${avis.type === 'rate' ? 'TIR RATÉ' : 'COUP DE FEU'}</div>
+      <div class="meeting-big-title">${avis.type === 'rate' ? 'Raté !' : 'Abattu !'}</div>
+      <p class="repair-text">${avis.type === 'rate' ? 'C’était un Crewmate : tu meurs à sa place.' : 'Le Sheriff t’a éliminé.'} Reste sur place jusqu’à ce qu’on te trouve.</p>
+      <button type="button" class="btn-chunky meeting-ok-btn" onclick="liveHideNotice(true)">Compris</button>
+    </div>`;
+  el.hidden = false;
+}
+function liveHideNotice(lu) {
+  const el = document.getElementById('notice-overlay');
+  if (!el) return;
+  if (lu && live.mySecret && live.mySecret.avis) liveMarkNotice(live.mySecret.avis);
+  el.hidden = true;
+  el.innerHTML = '';
+  delete el.dataset.tir;
+}
+
 // Joueurs de la partie (ceux qui ont reçu un rôle), triés par prénom
 function liveGamePlayers() {
   return Object.keys(live.secrets)
@@ -1156,6 +1322,7 @@ async function liveStopGame() {
   if (ok) liveEndGame(null, 'stopped');
 }
 function liveClearRepair() {
+  live.shotAlert = null;
   try { localStorage.removeItem(LIVE_TARGETS_KEY); localStorage.removeItem(LIVE_SABOTAGE_KEY); } catch {}
   live.db.remove(`rooms/${live.code}/meta/repair`).catch(() => {});
   live.db.remove(`rooms/${live.code}/meta/sabotages`).catch(() => {});
@@ -1267,6 +1434,11 @@ async function liveHostProcessActions() {
     // En cas d'échec (réseau), l'action reste dans la base et sera retentée
     try { await liveDoSabotage(true); } catch { live.lastSabotageAction = null; } finally { live.busySabotage = false; }
   }
+  if (a.shot && !live.busyShot && a.shot.at !== live.lastShot) {
+    live.busyShot = true;
+    live.lastShot = a.shot.at;
+    try { await liveDoShot(a.shot); } catch { live.lastShot = null; } finally { live.busyShot = false; }
+  }
   if (a.angelBlessing && !live.meta.angelUsed) {
     live.db.update(`rooms/${live.code}/meta`, { angelUsed: true, 'trackers/angel': true }).catch(() => {});
   }
@@ -1310,14 +1482,14 @@ function liveEndMeeting() {
   live.db.update(`rooms/${live.code}`, upd).catch(() => {});
 }
 function livePlayMeetingSound(type) {
-  try { if (navigator.vibrate) navigator.vibrate(type === 'buzz' ? [260, 90, 260, 90, 380] : type === 'sabotage' ? [400, 100, 400, 100, 400] : [200, 80, 320]); } catch {}
+  try { if (navigator.vibrate) navigator.vibrate(type === 'buzz' ? [260, 90, 260, 90, 380] : type === 'sabotage' ? [400, 100, 400, 100, 400] : type === 'tir' ? [600] : [200, 80, 320]); } catch {}
   try {
     // Le contexte audio débloqué par un toucher (unlockAlarm, app.js) : un contexte
     // créé ici, hors de tout geste, reste muet sur iPhone et iPad
     unlockAlarm();
     const ctx = alarmCtx;
     if (!ctx) return;
-    const notes = type === 'buzz' ? [740, 520, 740, 520] : type === 'sabotage' ? [880, 587, 880, 587, 880, 587] : [620, 880, 620];
+    const notes = type === 'buzz' ? [740, 520, 740, 520] : type === 'sabotage' ? [880, 587, 880, 587, 880, 587] : type === 'tir' ? [180, 110] : [620, 880, 620];
     const jouer = () => notes.forEach((freq, i) => {
       const osc = ctx.createOscillator(), gain = ctx.createGain();
       osc.type = 'sawtooth';
@@ -1443,11 +1615,15 @@ function liveRenderHostGame() {
       <button type="button" class="btn-chunky small" onclick="liveAngelSeen()">Vu</button></div>`;
   }
 
+  const shotAlert = live.shotAlert
+    ? `<div class="live-shot-alert"><span>${live.shotAlert}</span><button type="button" class="btn-chunky small" onclick="liveShotSeen()">Vu</button></div>` : '';
+
   const cardsHTML = list.map((p, i) => {
     const dead = p.alive === false;
     const c = liveColor(p.color);
     const role = p.secret.role;
-    const sub = dead ? '<span class="player-card-state">Éliminé</span>' : '';
+    const sub = dead ? '<span class="player-card-state">Éliminé</span>'
+      : live.showRoles && p.secret.sheriff ? '<span class="player-card-state">+ Sheriff</span>' : '';
     const roleCls = live.showRoles ? ` role-${role}` : '';
     return `<button type="button" class="player-card${dead ? ' dead' : ''}" onclick="liveTogglePlayer('${p.uid}')" aria-label="${liveEsc(p.name)}${dead ? ', éliminé' : ', toucher pour éliminer'}">
       <span class="player-card-svg">${crewSVGc(c.hex, live.showRoles ? role : 'crewmate', 6)}</span>
@@ -1483,6 +1659,7 @@ function liveRenderHostGame() {
       </div>
       ${meetingAlert}
       ${angelAlert}
+      ${shotAlert}
       <div class="live-game-body">
         <div class="live-left-col">
           <div class="live-missions-grid">${pills}</div>
@@ -1654,7 +1831,7 @@ function livePlayerOnMeta(prev) {
     }).catch(() => {});
   }
   if (st !== 'ended' && live.reveal) live.reveal = null;
-  if (st === 'playing' && was !== 'playing') { live.revealed = false; live.powerSent = false; live.lastMeetingAt = 0; live.meetingDismissedAt = 0; requestWakeLock(); }
+  if (st === 'playing' && was !== 'playing') { live.revealed = false; live.powerSent = false; live.shotSent = null; live.avisVu = null; live.lastMeetingAt = 0; live.meetingDismissedAt = 0; requestWakeLock(); }
   if (st !== 'playing' && was === 'playing') {
     releaseWakeLock();
     if (typeof mgClose === 'function') mgClose();
@@ -1711,6 +1888,8 @@ function livePlayerRender() {
     liveSyncGhostTimer(me);
     liveSyncBuzzCdTimer(me);
     liveSyncDelayTimer();
+    liveRenderShot();
+    liveSyncShot();
     return;
   }
   clearInterval(live.ghostLoop); live.ghostLoop = null;
@@ -1718,6 +1897,8 @@ function livePlayerRender() {
   clearInterval(live.repairLoop); live.repairLoop = null;
   clearInterval(live.delayLoop); live.delayLoop = null;
   liveHideRepairOverlay();
+  liveCloseShot();
+  liveHideNotice();
   liveHideMeetingOverlay();
   livePlayerShell(livePlayerEndHTML());
 }
@@ -1823,14 +2004,22 @@ function livePlayerGameHTML(me) {
     const p = live.players[uid];
     return p ? liveEsc(p.name) : '?';
   });
+  const nouveau = sec.avis && sec.avis.type === 'sheriff' && !liveNoticeRead(sec.avis);
+  // La balle est dans la carte Rôle : affichée à l'écran, elle désignerait le Sheriff
+  const balle = !liveIsSheriff(sec) || dead ? '' : `<div class="shot-box" onclick="event.stopPropagation()">${liveBulletUsed()
+    ? '<div class="secret-role-desc"><strong>Tu n’as plus de balle.</strong></div>'
+    : live.shotSent ? '<div class="secret-role-desc"><strong>Tir envoyé…</strong></div>'
+    : `<div class="secret-role-desc">Une balle. Sur un Impostor, il meurt. Sur un Crewmate, c’est toi qui meurs et il devient Sheriff.</div>
+       <button type="button" class="btn-chunky small red" onclick="liveOpenShot()"${live.meta.meeting ? ' disabled' : ''}>Utiliser ma balle</button>`}</div>`;
   const secretCard = `<div class="secret-role-card${live.revealed ? ' revealed' : ''}" onclick="liveToggleSecret()" role="button" tabindex="0">
       <div class="secret-role-cover">
         <strong>Rôle</strong>
-        <span class="secret-role-pill">${live.revealed ? 'Cacher' : 'Voir'}</span>
+        <span class="secret-role-pill${nouveau ? ' nouveau' : ''}">${live.revealed ? 'Cacher' : nouveau ? 'Nouveau' : 'Voir'}</span>
       </div>
       <div class="secret-role-body">
-        <div class="secret-role-hero">${crewSVGc(c.hex, role, 6)}<span class="secret-role-badge ${role}">${ROLE_LABEL[role]}</span></div>
+        <div class="secret-role-hero">${crewSVGc(c.hex, role, 6)}<span class="secret-role-badge ${role}">${ROLE_LABEL[role]}</span>${sec.sheriff && role !== 'sheriff' ? `<span class="secret-role-badge sheriff">${ROLE_LABEL.sheriff}</span>` : ''}</div>
         ${allies.length ? `<div class="secret-allies">Complice${allies.length > 1 ? 's' : ''} : ${allies.join(', ')}</div>` : ''}
+        ${balle}
       </div>
     </div>`;
 
@@ -1951,6 +2140,8 @@ function livePlayerEndHTML() {
 function liveToggleSecret() {
   unlockAlarm();
   live.revealed = !live.revealed;
+  const avis = live.mySecret && live.mySecret.avis;
+  if (live.revealed && avis && avis.type === 'sheriff') liveMarkNotice(avis);
   livePlayerRender();
 }
 function livePlayerTick(m) {

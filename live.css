@@ -58,7 +58,7 @@ body.in-player #tab-player {
   .live-shell.live-game .quest-progress { flex: none; gap: 12px; }
   .live-shell.live-game .quest-progress-bar { height: 24px; }
   .live-shell.live-game .live-meeting-alert,
-  .live-shell.live-game .live-angel-alert { flex: none; padding: 8px 12px; border-radius: 14px; }
+  .live-shell.live-game .live-angel-alert, .live-shell.live-game .live-shot-alert { flex: none; padding: 8px 12px; border-radius: 14px; }
   .live-shell.live-game .live-meeting-alert-txt strong { font-size: 17px; }
   .live-shell.live-game .live-meeting-alert-txt span { font-size: 13px; }
   .live-shell.live-game .live-game-body { flex: 1; min-height: 0; align-items: stretch; gap: 14px; }
@@ -215,6 +215,10 @@ body.in-live-lobby #tab-live {
 .live-m-dots i { width: 7px; height: 7px; border-radius: 50%; border: 2px solid var(--ink); background: var(--box); }
 .live-m-dots i.on { background: var(--green); }
 
+.live-shot-alert {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; background: var(--card); border: 3px solid var(--red); border-radius: 14px; font: 700 14px 'Nunito', sans-serif;
+}
 .live-angel-alert {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 14px; background: #f2ecff; color: #3a1f7a;
@@ -862,6 +866,13 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 .meeting-overlay.report .meeting-card { background: linear-gradient(180deg, #ff8b26 0%, #d95714 100%); color: #fff; }
 .meeting-overlay.sabotage .meeting-card { background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%); color: #fff; }
 .repair-text { font: 700 17px/1.35 'Nunito', sans-serif; }
+/* Sheriff : la balle, la liste des cibles (sous la confirmation) et les avis */
+.shot-box { display: flex; flex-direction: column; gap: 8px; cursor: default; }
+.meeting-overlay.tir { z-index: 1090; }
+.meeting-overlay.tir .meeting-card { background: var(--card); color: var(--text); }
+.meeting-overlay.mort .meeting-card { background: linear-gradient(180deg, #ff4d5e 0%, #7f1020 100%); color: #fff; }
+.shot-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.secret-role-pill.nouveau { background: var(--red); color: #fff; }
 .meeting-kicker {
   padding: 4px 14px; border: 3px solid var(--ink); border-radius: 999px;
   background: var(--yellow); color: #141a26;
