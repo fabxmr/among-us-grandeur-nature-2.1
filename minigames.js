@@ -82,12 +82,11 @@ function mgOpen(missionId, onWin) {
   mgState.missionId = Number(missionId);
   mgState.onWin = onWin;
   mgState.won = false;
-  const floor = typeof MISSION_FLOOR_BY_ID !== 'undefined' ? MISSION_FLOOR_BY_ID[missionId] : 'rdc';
   el.hidden = false;
   el.innerHTML = `
     <div class="mg-card" role="dialog" aria-modal="true" aria-label="${def.title}">
       <div class="mg-head">
-        <span class="mg-num ${floor}">N°${pad2(missionId)}</span>
+        <span class="mg-num">N°${pad2(missionId)}</span>
         <div class="mg-head-info">
           <div class="mg-title">${def.title}</div>
           <div class="mg-hint">${def.hint}</div>

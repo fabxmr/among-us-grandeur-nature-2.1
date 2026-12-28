@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  // Un téléphone arrivé par le QR code (?join=) reste sur l'écran joueur, sans accès
+  // au menu, tant que l'onglet est ouvert. Posé avant l'affichage : le menu
+  // n'apparaît pas, même un instant.
+  try {
+    const salon = new URLSearchParams(location.search).get('join');
+    if (salon !== null) sessionStorage.setItem('among-us:joueur', salon);
+    if (sessionStorage.getItem('among-us:joueur') !== null) document.documentElement.classList.add('joueur');
+  } catch {}
+</script>
+<title>Among Us</title>
+
+<meta name="description" content="Among Us en vrai, de 8 à 16 joueurs : cartes de rôles, règles, défis, fiche Quests et livret à imprimer, suivi de la partie sur tablette.">
+<meta name="theme-color" content="#22355a">
+
+<!-- Open Graph (aperçu lors du partage Discord/WhatsApp/Facebook) : image PNG et
+     adresse complète, mieux lues que le SVG par les messageries -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Among Us">
+<meta property="og:description" content="Cartes de rôles, règles, défis et suivi de partie pour jouer à Among Us en vrai.">
+<meta property="og:image" content="https://among-us-grandeur-nature-2.vercel.app/og-image.png">
+<meta property="og:url" content="https://among-us-grandeur-nature-2.vercel.app/">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Among Us">
+<meta name="twitter:description" content="Cartes de rôles, règles, défis et suivi de partie pour jouer à Among Us en vrai.">
+<meta name="twitter:image" content="https://among-us-grandeur-nature-2.vercel.app/og-image.png">
+
+<!-- Icônes & PWA (« ajouter à l'écran d'accueil » + mode hors ligne) -->
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+
+<!-- Polices : Fredoka (titres) + Nunito (textes) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+
+<!-- Interface à l'écran (style « Réunion d'urgence », clair et sombre) -->
+<link rel="stylesheet" href="theme-c.css" id="css-ui">
+<!-- Feuille d'impression : activée seulement dans l'aperçu (iframe ?apercu=) -->
+<link rel="stylesheet" href="print-c.css" id="css-print-c" media="not all">
+<!-- Mode Téléphones : salon du maître du jeu et écran des joueurs -->
+<link rel="stylesheet" href="live.css" id="css-live">
+
+<style>
+  /* Aperçu d'impression : la page n'affiche que le sous-onglet demandé */
+  body.print-frame > *:not(#tab-impressions) { display: none !important; }
+  body.print-frame #tab-impressions { display: block !important; margin: 0 !important; max-width: none !important; }
+  body.print-frame #tab-impressions > *:not(.subtab) { display: none !important; }
+</style>
+
+<script>
+  // Avant le premier affichage : thème (choix enregistré, sinon celui de
+  // l'appareil) et, dans l'aperçu d'impression, la feuille d'impression.
+  (function () {
+    var html = document.documentElement;
+    try {
+      var t = localStorage.getItem('among-us:theme:v1');
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      html.setAttribute('data-theme', t);
+      var p = new URLSearchParams(location.search);
+      if (p.has('apercu')) {
+        html.className = 'is-print-frame';
+        document.getElementById('css-ui').media = 'not all';
+        document.getElementById('css-print-c').media = 'all';
+        document.getElementById('css-live').media = 'not all';
+      }
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body class="on-accueil">
+
+<!-- ═══════════════════════════════════════════════════
+     NAVIGATION (hors accueil et hors partie)
+════════════════════════════════════════════════════ -->
+<nav class="tabs" aria-label="Navigation">
+  <div class="sidebar-title">AMONG US</div>
+  <div class="tab-list">
+    <button class="tab-btn home active" onclick="showTab('accueil')">Accueil</button>
+    <button class="tab-btn all"         onclick="showTab('all')">Cartes</button>
+    <button class="tab-btn rules"       onclick="showTab('rules')">Règles</button>
+    <button class="tab-btn defis"       onclick="showTab('defis')">Défis</button>
+    <button class="tab-btn printtab"    onclick="showTab('impressions')">Impressions</button>
+  </div>
+  <div class="nav-tools">
+    <div class="sidebar-mode-selector" id="sidebar-mode-selector"><!-- rendu par renderSidebarModeSelector() --></div>
+    <div class="theme-slot" data-theme-switch></div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════
+     ACCUEIL
+════════════════════════════════════════════════════ -->
+<div class="section active" id="tab-accueil">
+  <div class="accueil-sky">
+    <div class="accueil-top">
+      <button type="button" class="dev-entry-btn" onclick="devOpen()" title="Simuler une partie complète en solo">Mode dév</button>
+      <div class="theme-slot" data-theme-switch></div>
+    </div>
+    <!-- Ciel animé : étoiles qui scintillent, équipier éjecté qui dérive -->
+    <div class="sky-layer" id="sky-layer" aria-hidden="true"><!-- rendu par renderAccueilScene() --></div>
+    <div class="accueil-hero">
+      <h1 class="accueil-title">AMONG US</h1>
+      <button type="button" class="accueil-play-btn btn-chunky red" onclick="playGame()">Jouer</button>
+      <button type="button" class="accueil-explore-btn btn-chunky" onclick="showTab('all')">Explorer</button>
+    </div>
+    <!-- Scène animée au sol : mission, marche, Impostor, fantôme -->
+    <div class="accueil-scene" id="accueil-scene" aria-hidden="true"><!-- rendu par renderAccueilScene() --></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     CARTES
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-all">
+  <div class="section-title">Cartes</div>
+  <p class="section-hint">Touchez une carte pour lire son rôle.</p>
+  <div class="cards-grid" id="all-grid"></div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════
+     RÈGLES SPÉCIALES (source clonée dans Règles et le livret, jamais affichée)
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-sabotage">
+  <div class="sabotage-container">
+
+    <div class="sabotage-card">
+      <div class="sabotage-card-head"><span class="tag purple">IMPOSTOR FANTÔME</span><span class="role-mode-tag">12 &amp; 16 j</span></div>
+      <h3>POUVOIRS DU FANTÔME</h3>
+      <p>Quand un Impostor est éliminé, il devient Fantôme et peut continuer à nuire aux Crewmates.</p>
+
+      <h4>Saboter une pièce</h4>
+      <ul>
+        <li>Retourner discrètement la <strong>pancarte</strong> d'une pièce côté <span class="kw-red">ROUGE</span>.</li>
+        <li>Personne ne peut <strong>entrer</strong> dans une pièce rouge pendant <strong>3 minutes</strong>.</li>
+        <li>Un seul sabotage actif à la fois. La Grande Salle (salle de Meeting) ne peut pas être sabotée.</li>
+      </ul>
+      <div class="pancarte-demo">
+        <div class="pancarte open">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 12l3 3 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          LIBRE
+        </div>
+        <div class="pancarte saboted">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 8l8 8M16 8l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          SABOTÉE
+        </div>
+      </div>
+
+      <h4>Autres sabotages</h4>
+      <ul>
+        <li>Fermer les <strong>portes</strong> d'une pièce.</li>
+        <li>Éteindre les <strong>lumières</strong>.</li>
+        <li><strong>Une fois par partie</strong>, effacer <strong>3 cases missions</strong> sur la fiche Quests, jamais pendant un meeting.</li>
+      </ul>
+    </div>
+
+    <div class="sabotage-card">
+      <div class="sabotage-card-head"><span class="tag cyan">INGÉNIEUR</span><span class="role-mode-tag">16 j</span></div>
+      <h3>POUVOIRS DE L'INGÉNIEUR</h3>
+      <p>Crewmate spécial avec deux pouvoirs techniques uniques.</p>
+
+      <h4>Réparer une pièce</h4>
+      <ul>
+        <li>Seul joueur capable d'entrer dans une pièce sabotée.</li>
+        <li>Retourner la pancarte côté <span class="kw-green">VERT</span>.</li>
+        <li>La réparation prend <strong>10 secondes</strong> (rester dans la pièce).</li>
+        <li>Réparation possible <strong>autant de fois</strong> que nécessaire.</li>
+      </ul>
+
+      <h4>Mission posthume</h4>
+      <ul>
+        <li>Peut valider <strong>une mission</strong> à la place d'un Crewmate mort.</li>
+        <li><em>Une seule fois</em> par partie.</li>
+      </ul>
+
+      <p class="rules-note">L'Ingénieur peut être ciblé en priorité par les Impostors.</p>
+    </div>
+
+    <div class="sabotage-card angel-card only-16">
+      <span class="tag lilac">ANGE GARDIEN</span>
+      <h3>BÉNÉDICTION DE L'ANGE</h3>
+      <p>Option à 16 joueurs : la carte Blanc remplace la carte Gris, avec les mêmes missions. L'Ange est un Crewmate comme les autres.</p>
+
+      <h4>À sa mort</h4>
+      <ul>
+        <li>Il désigne discrètement au maître du jeu un joueur à protéger</li>
+        <li>Au <strong>prochain vote</strong>, si ce joueur est le plus voté, il n'est pas éliminé : le maître du jeu annonce « Protégé par l'Ange »</li>
+        <li><em>Une seule fois</em> par partie</li>
+      </ul>
+    </div>
+
+  </div><!-- fin sabotage-container -->
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     PARTIE EN COURS (fiche quests, équipage, outils)
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-quests">
+  <div class="section-title">Fiche Quests</div>
+  <div class="quest-sheet" id="quest-sheet-content">
+    <!-- rempli par JS -->
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     IMPRESSIONS : sous-onglets et aperçu fidèle
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-impressions">
+  <div class="section-title">Impressions</div>
+
+  <div class="print-controls">
+    <div class="subtab-nav" role="group" aria-label="Que faut-il imprimer ?">
+      <button type="button" class="subtab-btn active" data-target="tab-print"            onclick="showSubTab('tab-print')">Cartes</button>
+      <button type="button" class="subtab-btn"        data-target="tab-defis-print"      onclick="showSubTab('tab-defis-print')">Défis (16)</button>
+      <button type="button" class="subtab-btn"        data-target="tab-defis-live-print" onclick="showSubTab('tab-defis-live-print')">Défis Tél (8)</button>
+      <button type="button" class="subtab-btn"        data-target="tab-pancartes-print"  onclick="showSubTab('tab-pancartes-print')">Pancartes</button>
+      <button type="button" class="subtab-btn"        data-target="tab-quests-print"     onclick="showSubTab('tab-quests-print')">Fiches Quests</button>
+      <button type="button" class="subtab-btn"        data-target="tab-livret-print"     onclick="showSubTab('tab-livret-print')">Livret</button>
+    </div>
+    <button type="button" class="btn-chunky red print-go" onclick="printCurrent()">Imprimer</button>
+  </div>
+
+  <p class="print-scope-note" id="print-scope-note"></p>
+  <iframe id="print-frame" class="print-frame-view" title="Aperçu avant impression"></iframe>
+
+  <!-- Contenu imprimable : affiché seulement dans l'aperçu -->
+  <div class="subtab active" id="tab-print">
+    <div class="print-pages-container" id="print-pages-container"></div>
+  </div>
+
+  <div class="subtab" id="tab-defis-print">
+    <div class="print-pages-container" id="defis-print-container"></div>
+  </div>
+
+  <div class="subtab" id="tab-defis-live-print">
+    <div class="print-pages-container" id="defis-live-print-container"></div>
+  </div>
+
+  <div class="subtab" id="tab-pancartes-print">
+    <div class="print-pages-container" id="pancartes-print-container"></div>
+  </div>
+
+  <div class="subtab" id="tab-quests-print">
+    <div class="print-pages-container" id="quests-print-container"></div>
+  </div>
+
+  <!-- Livret : contenu deplace depuis #tab-livret par moveLivretToImpressions() au boot -->
+  <div class="subtab" id="tab-livret-print"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     DÉFIS & TÂCHES
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-defis">
+  <div class="section-title">Défis</div>
+  <div class="defis-container">
+    <div class="defi-legend">
+      <div class="defi-legend-item"><span class="defi-legend-dot red"></span>Défi rouge : mission à l'étage</div>
+      <div class="defi-legend-item"><span class="defi-legend-dot blue"></span>Défi bleu : mission au RDC</div>
+    </div>
+
+    <div class="defis-section-title red">Défis étage</div>
+    <div class="defis-grid" id="defis-red"></div>
+
+    <div class="defis-section-title blue">Défis RDC</div>
+    <div class="defis-grid" id="defis-blue"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     RÈGLES DU JEU
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-rules">
+  <div class="section-title">Règles</div>
+  <div class="rules-container">
+
+    <!-- PRÉSENTATION : RÔLES -->
+    <div class="rules-section">
+      <div class="rules-section-header blue">PRÉSENTATION DES RÔLES</div>
+      <div class="rules-section-body">
+        <div class="rules-roles-grid">
+
+          <div class="rules-role-card crewmate">
+            <div class="rules-role-title">CREWMATE</div>
+            <div class="rules-role-text">
+              Les <span class="kw-green">CREWMATES</span> doivent terminer toutes les missions dans le temps imparti
+              <strong>OU</strong> démasquer tous les <span class="kw-red">IMPOSTORS</span>.
+            </div>
+          </div>
+
+          <div class="rules-role-card impostor">
+            <div class="rules-role-title">IMPOSTOR</div>
+            <div class="rules-role-text">
+              Les <span class="kw-red">IMPOSTORS</span> éliminent les autres joueurs en leur <strong>touchant l'épaule</strong> sans se faire repérer (<strong>1 élimination max</strong> entre chaque meeting). Ils gagnent aussi si le temps est écoulé.
+            </div>
+          </div>
+
+          <div class="rules-role-card sheriff">
+            <div class="rules-role-title">SHERIFF</div>
+            <div class="rules-role-text">
+              Le <span class="kw-yellow">SHERIFF</span> possède un fusil avec <strong>une seule balle</strong>.
+              Au moindre soupçon il peut l'utiliser :
+            </div>
+            <ul class="rules-list yellow">
+              <li>S'il élimine un <span class="kw-green">CREWMATE</span> : le Sheriff meurt à sa place, et le Crewmate visé devient Sheriff (avec 1 balle).</li>
+              <li>S'il tue un <span class="kw-red">IMPOSTOR</span> (ou le <span class="kw-vampire">VAMPIRE</span>) : le Sheriff reste en vie mais ne peut plus tirer.</li>
+            </ul>
+          </div>
+
+          <div class="rules-role-card engineer">
+            <div class="rules-role-title">INGÉNIEUR</div>
+            <div class="rules-role-text">
+              L'<span class="kw-cyan">INGÉNIEUR</span> est un Crewmate spécial aux pouvoirs techniques (réparation des pièces sabotées et mission posthume). Détails dans <strong>Règles spéciales</strong>.
+            </div>
+          </div>
+
+          <div class="rules-role-card angel only-16">
+            <div class="rules-role-title">ANGE GARDIEN</div>
+            <div class="rules-role-text">
+              Option à 16 joueurs, à la place de la carte Gris. En mourant, l'<span class="kw-purple">ANGE</span> bénit un joueur, protégé au prochain vote. Détails dans <strong>Règles spéciales</strong>.
+            </div>
+          </div>
+
+          <div class="rules-role-card vampire only-16">
+            <div class="rules-role-title">VAMPIRE</div>
+            <div class="rules-role-text">
+              Remplace la carte Écarlate (avec ses missions). Le <span class="kw-vampire">VAMPIRE</span> est un Impostor qui peut éliminer jusqu'à <strong>2 joueurs</strong> entre chaque meeting (contre 1 pour un Impostor classique).
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- MISE EN PLACE -->
+    <div class="rules-section">
+      <div class="rules-section-header blue">MISE EN PLACE</div>
+      <div class="rules-section-body">
+        <p><strong>Mode Cartes :</strong> choisir 8, 12 ou 16 joueurs sur la tablette et distribuer le paquet correspondant. <strong>Mode Téléphones :</strong> ouvrir un salon (6 à 16 j), les joueurs scannent le QR code et reçoivent rôle et missions en secret.</p>
+        <p class="rules-note">Les <span class="kw-red">IMPOSTORS</span> (et le <span class="kw-vampire">VAMPIRE</span>) se reconnaissent avant le début dès 12 j (yeux fermés en mode Cartes ; affichés dans le rôle sur téléphone).</p>
+      </div>
+    </div>
+
+    <!-- DÉFIS -->
+    <div class="rules-section">
+      <div class="rules-section-header orange">DÉFIS</div>
+      <div class="rules-section-body">
+        <ul class="rules-list orange">
+          <li>Chaque joueur a <strong>3 missions</strong> sur sa carte : il doit trouver les défis correspondants dans le bâtiment et les réaliser.</li>
+          <li><span class="kw-red">Défis rouges</span> : missions situées à l'étage.</li>
+          <li><span class="kw-blue">Défis bleus</span> : missions situées au RDC.</li>
+          <li>Les joueurs cochent eux-mêmes leurs missions sur la tablette.</li>
+          <li>Les <span class="kw-red">IMPOSTORS</span> font semblant de faire leurs missions : ils peuvent cocher au bluff sur la tablette (leurs missions ne comptent pas dans l'objectif des Crewmates).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- DÉROULEMENT -->
+    <div class="rules-section">
+      <div class="rules-section-header green">DÉROULEMENT D'UNE PARTIE</div>
+      <div class="rules-section-body">
+        <p>Quand un joueur découvre un mort, il crie <span class="kw-orange">REPORT</span> : on passe au <span class="kw-orange">MEETING</span>.</p>
+
+        <p class="rules-subhead orange">MEETING</p>
+        <p>Réunion de tous les joueurs. En fonction des arguments, deux options :</p>
+        <ul class="rules-list orange">
+          <li><span class="kw-blue">VOTE</span> : les joueurs votent pour l'élimination d'un suspect.</li>
+          <li><span class="kw-purple">SKIP</span> : les joueurs ne votent pas et continuent la partie.</li>
+        </ul>
+        <ul class="rules-list blue">
+          <li>Si les SKIP sont majoritaires, personne n'est éliminé.</li>
+          <li>Si les VOTE sont majoritaires, la personne la plus votée est éliminée.</li>
+          <li>En cas d'égalité de votes, SKIP automatique.</li>
+        </ul>
+
+        <p class="rules-subhead blue">BUZZ</p>
+        <ul class="rules-list blue">
+          <li>Un joueur peut <span class="kw-blue">BUZZER</span> (taper la table) pour déclencher un Meeting sans mort.</li>
+          <li>Maximum <strong>3 BUZZ par partie</strong>, une seule fois par joueur.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SABOTAGE -->
+    <div class="rules-section">
+      <div class="rules-section-header purple">SABOTAGES</div>
+      <div class="rules-section-body">
+        <p>Quand un <span class="kw-red">IMPOSTOR</span> est éliminé, il devient <span class="kw-pink">FANTÔME</span> et peut saboter :</p>
+        <ul class="rules-list purple">
+          <li>Fermer les portes d'une pièce.</li>
+          <li>Éteindre les lumières.</li>
+          <li><strong>Une fois par partie</strong>, effacer <strong>3 cases missions</strong> sur la fiche Quests, avec le bouton Sabotage de la tablette. Jamais pendant un meeting.</li>
+          <li><strong>Saboter une pièce :</strong> retourner la pancarte côté <span class="kw-red">ROUGE</span>. Personne ne peut y entrer pendant 3 minutes, sauf l'<span class="kw-cyan">INGÉNIEUR</span>.</li>
+        </ul>
+        <p class="rules-note">Un seul sabotage de pièce actif à la fois. La salle de Meeting ne peut pas être sabotée.</p>
+      </div>
+    </div>
+
+    <!-- MORTS -->
+    <div class="rules-section">
+      <div class="rules-section-header red">MORTS &amp; FANTÔMES</div>
+      <div class="rules-section-body">
+        <ul class="rules-list red">
+          <li>Un joueur éliminé reste à l'endroit de sa mort, <strong>carte face visible</strong>, jusqu'à ce qu'on le trouve.</li>
+          <li>Une fois le meeting et le vote terminés, il devient <span class="kw-pink">FANTÔME</span> quel que soit son rôle.</li>
+          <li>Le Fantôme peut se déplacer et continuer ses défis, mais a l'<strong>INTERDICTION de parler et de voter</strong>.</li>
+          <li>Un Fantôme <span class="kw-red">IMPOSTOR</span> peut toujours saboter (cf. <strong>Règles spéciales</strong>).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- FIN DE PARTIE -->
+    <div class="rules-section">
+      <div class="rules-section-header green">FIN DE PARTIE</div>
+      <div class="rules-section-body">
+        <div class="rules-win-grid">
+          <div class="rules-win-card crew">
+            <h4>CREWMATES</h4>
+            <ul class="rules-list green">
+              <li>Toutes les missions des Crewmates sont terminées dans le temps imparti.</li>
+              <li>OU tous les Impostors (Vampire compris) ont été éliminés.</li>
+            </ul>
+          </div>
+          <div class="rules-win-card impostor">
+            <h4>IMPOSTORS</h4>
+            <ul class="rules-list red">
+              <li>Les Impostors sont <strong>aussi nombreux</strong> (ou plus) que les autres joueurs vivants.</li>
+              <li>OU la limite de temps est dépassée.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AIDE-MÉMOIRE MJ -->
+    <div class="rules-section">
+      <div class="rules-section-header cyan">AIDE-MÉMOIRE MJ</div>
+      <div class="rules-section-body">
+        <p class="rules-note">Réponses rapides aux questions des joueurs pendant la partie.</p>
+        <ul class="rules-list cyan">
+          <li><strong>Kill :</strong> toucher l'épaule (1 max par Impostor entre deux meetings). Le mort reste sur place, carte face visible, jusqu'à ce qu'on le trouve.</li>
+          <li><strong>Sheriff :</strong> 1 balle. Tue un Crewmate : meurt à sa place (la victime devient Sheriff). Tue un Impostor ou le Vampire : désarmé.</li>
+          <li><strong>Pièce sabotée :</strong> pancarte rouge, 3 min d'interdiction. Seul l'Ingénieur peut entrer (10 s pour réparer).</li>
+          <li><strong>Missions :</strong> les Impostors peuvent cocher au bluff sur la tablette (non comptabilisé). Victoire quand les cases des Crewmates sont cochées (<strong>21</strong> à 8 j · <strong>30</strong> à 12 j · <strong>39</strong> à 16 j).</li>
+          <li><strong>Vote :</strong> majorité simple. Égalité = SKIP automatique.</li>
+          <li><strong>Buzz :</strong> 3 max par partie, 1 par joueur. Déclenche un Meeting sans mort.</li>
+          <li><strong>Fantôme :</strong> après le vote, il peut se déplacer et continuer ses défis, sans parler ni voter. Un Impostor fantôme peut saboter.</li>
+          <li class="only-16"><strong>Ange gardien :</strong> à sa mort, il protège un joueur au prochain vote, une seule fois.</li>
+          <li class="only-16"><strong>Vampire :</strong> option 16 j (remplace Écarlate). Peut faire jusqu'à 2 kills entre deux meetings.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- POUVOIRS SPÉCIAUX (clone de tab-sabotage injecté par injectRulesSpeciales() au boot) -->
+    <div class="rules-section">
+      <div class="rules-section-header purple">RÈGLES SPÉCIALES</div>
+      <div class="rules-section-body" id="rules-speciales-anchor"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     LIVRET (format A4, déplacé dans Impressions au démarrage)
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-livret">
+  <div class="section-title">Livret</div>
+
+  <div class="livret-book" id="livret-book">
+    <div class="livret-page livret-cover">
+      <h1>AMONG US</h1>
+      <div class="lc-sub">Livret du maître du jeu</div>
+      <div class="lc-rule"></div>
+      <div class="lc-meta">8 · 12 · 16 joueurs · Cartes &amp; Téléphones</div>
+    </div>
+
+    <div class="livret-page livret-toc">
+      <div class="livret-section-tag">Index</div>
+      <h2 class="livret-h">Sommaire</h2>
+      <ol id="livret-toc-list"><!-- rempli dynamiquement par buildLivret() --></ol>
+      <div class="livret-page-num">02</div>
+    </div>
+
+    <div id="livret-dynamic"></div>
+
+    <!-- Au dos : l'aide-mémoire, toujours sous la main (id ajusté par buildLivret) -->
+    <div class="livret-page livret-back-cover" id="livret-p14">
+      <div class="livret-section-tag">Au dos</div>
+      <h2 class="livret-h">Aide-mémoire</h2>
+      <div class="livret-content" id="livret-memo"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     MODE TÉLÉPHONES (live.js) : salon du MJ sur la tablette, écran du joueur
+════════════════════════════════════════════════════ -->
+<div class="section" id="tab-live"></div>
+<div class="section" id="tab-player"></div>
+<div class="section" id="tab-dev"></div>
+
+<!-- Modale Jouer : étape 1 = choix du mode, étape 2 = nombre de joueurs (mode papier) -->
+<div class="play-mode-modal" id="play-mode-modal" style="display:none">
+  <div class="play-mode-content">
+    <button type="button" class="play-mode-close" onclick="closePlayModal()">Fermer</button>
+    <div id="play-step-choice">
+      <h2 class="play-mode-title">Lancer une partie</h2>
+      <div class="play-choice-grid">
+        <button type="button" class="play-choice-card classic" onclick="showPlayPlayersStep()">Jouer</button>
+        <button type="button" class="play-choice-card live-btn" onclick="liveCreateRoom()">Jouer avec les téléphones</button>
+      </div>
+    </div>
+    <div id="play-step-players" hidden>
+      <button type="button" class="play-mode-back" onclick="showPlayChoiceStep()">← Retour</button>
+      <h2 class="play-mode-title">Nombre de joueurs</h2>
+      <div class="play-mode-options" id="play-mode-options"><!-- rendu par renderModeButtons() --></div>
+      <div class="play-options">
+        <label class="angel-option">
+          <input type="checkbox" id="angel-option">
+          <span>Avec l'Ange gardien <small>16 joueurs</small></span>
+        </label>
+        <label class="angel-option vampire-option">
+          <input type="checkbox" id="vampire-option">
+          <span>Avec le Vampire <small>16 joueurs</small></span>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Aide-mémoire rapide pendant la partie -->
+<div class="memo-modal" id="memo-modal" role="dialog" aria-modal="true" aria-labelledby="memo-modal-title">
+  <div class="memo-modal-content">
+    <button type="button" class="play-mode-close" onclick="closeMemoModal()">Fermer</button>
+    <h2 class="play-mode-title" id="memo-modal-title">Aide-mémoire MJ</h2>
+    <div id="memo-modal-body"></div>
+  </div>
+</div>
+
+<!-- Boîte de dialogue intégrée (remplace alert / confirm du navigateur) -->
+<div class="app-dialog" id="app-dialog" role="alertdialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-msg">
+  <div class="app-dialog-card blue" id="app-dialog-card">
+    <div class="app-dialog-head" id="app-dialog-title"></div>
+    <div class="app-dialog-msg" id="app-dialog-msg"></div>
+    <div class="app-dialog-actions">
+      <button type="button" class="btn-chunky small" id="app-dialog-cancel">Annuler</button>
+      <button type="button" class="btn-chunky small red" id="app-dialog-ok">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale mini-jeu téléphone (hors #tab-player pour ne pas être coupée par les mises à jour) -->
+<div class="mg-modal" id="mg-modal" hidden></div>
+
+<!-- Alerte plein écran Buzz / Report diffusée à tous les joueurs -->
+<div class="meeting-overlay" id="meeting-overlay" hidden></div>
+
+<script src="app.js"></script>
+<script src="minigames.js"></script>
+<script src="live.js"></script>
+<script src="dev.js"></script>
+<script>
+  if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('apercu') && !new URLSearchParams(location.search).has('dev')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

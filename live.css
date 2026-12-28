@@ -361,6 +361,7 @@ body.in-live-lobby #tab-live {
   flex: none; min-width: 62px; height: 46px; display: grid; place-items: center;
   border: 3px solid var(--ink); border-radius: 12px;
   color: #fff; text-shadow: var(--ol-sm); font: 700 19px 'Fredoka', sans-serif;
+  background: var(--nav-bg);   /* couleur neutre : l'étage n'est montré qu'à l'Ingénieur qui répare */
 }
 .player-mission-num.etage { background: var(--E); }
 .player-mission-num.rdc   { background: var(--R); }
@@ -377,6 +378,23 @@ body.in-live-lobby #tab-live {
 .player-mission-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 0 3px 0 var(--ink); }
 .player-mission-card.done .player-mission-btn { background: var(--box); color: var(--muted); text-shadow: none; }
 .player-missions.meeting-locked { opacity: .42; filter: grayscale(.85); pointer-events: none; transition: opacity .18s, filter .18s; }
+
+/* Sabotage : mission bloquée, et écran de l'Ingénieur qui répare */
+.player-mission-card.locked { border-style: dashed; border-color: var(--red); }
+.player-mission-card.locked .player-mission-state { color: var(--kw-red); }
+.player-mission-card.repair { border-color: var(--red); }
+.player-repair {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 14px; border: 4px solid var(--ink); border-radius: 16px;
+  background: var(--red); color: #fff; text-shadow: var(--ol-sm);
+  font: 700 19px 'Fredoka', sans-serif; letter-spacing: .06em;
+}
+.player-repair.ok { background: var(--green); justify-content: center; }
+.player-repair-time b { font-size: 36px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.player-repair.urgent { animation: repairPulse .8s ease-in-out infinite; }
+@keyframes repairPulse { 50% { transform: scale(1.04); filter: brightness(1.2); } }
+.player-repair-ok { flex: none; width: 92px; text-align: center; font: 700 24px 'Fredoka', sans-serif; color: var(--green); }
+.sabotage-repair { margin-top: 4px; font: 800 13px 'Nunito', sans-serif; }
 
 /* Pouvoir spécial fantôme sur téléphone (Sabotage / Ange) */
 .player-power-box {
@@ -484,6 +502,7 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 .mg-num {
   flex: none; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 10px;
   color: #fff; text-shadow: var(--ol-sm); font: 700 16px 'Fredoka', sans-serif;
+  background: var(--nav-bg);
 }
 .mg-num.etage { background: var(--E); }
 .mg-num.rdc   { background: var(--R); }
@@ -836,6 +855,8 @@ body.in-player .live-toast { bottom: auto; top: 10px; width: max-content; }
 }
 .meeting-overlay.buzz .meeting-card   { background: linear-gradient(180deg, #ff4d5e 0%, #c92136 100%); color: #fff; }
 .meeting-overlay.report .meeting-card { background: linear-gradient(180deg, #ff8b26 0%, #d95714 100%); color: #fff; }
+.meeting-overlay.sabotage .meeting-card { background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%); color: #fff; }
+.repair-text { font: 700 17px/1.35 'Nunito', sans-serif; }
 .meeting-kicker {
   padding: 4px 14px; border: 3px solid var(--ink); border-radius: 999px;
   background: var(--yellow); color: #141a26;

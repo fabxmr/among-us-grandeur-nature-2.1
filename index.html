@@ -140,7 +140,7 @@
       <h3>POUVOIRS DU FANTÔME</h3>
       <p>Quand un Impostor est éliminé, il devient Fantôme et peut continuer à nuire aux Crewmates.</p>
 
-      <h4>Saboter une pièce</h4>
+      <h4>Saboter une pièce (mode Cartes)</h4>
       <ul>
         <li>Retourner discrètement la <strong>pancarte</strong> d'une pièce côté <span class="kw-red">ROUGE</span>.</li>
         <li>Personne ne peut <strong>entrer</strong> dans une pièce rouge pendant <strong>3 minutes</strong>.</li>
@@ -176,7 +176,13 @@
       <h3>POUVOIRS DE L'INGÉNIEUR</h3>
       <p>Crewmate spécial avec deux pouvoirs techniques uniques.</p>
 
-      <h4>Réparer une pièce</h4>
+      <h4>Mode Téléphones : réparer un sabotage</h4>
+      <ul>
+        <li>Alerté <strong>1 minute</strong> après, il a <strong>3 minutes</strong> pour refaire lui-même les missions sabotées (leur étage s'affiche pour lui seul).</li>
+        <li>Réussi : les joueurs les retrouvent. Raté : chacun refait les siennes.</li>
+      </ul>
+
+      <h4>Réparer une pièce (mode Cartes)</h4>
       <ul>
         <li>Seul joueur capable d'entrer dans une pièce sabotée.</li>
         <li>Retourner la pancarte côté <span class="kw-green">VERT</span>.</li>
@@ -184,7 +190,7 @@
         <li>Réparation possible <strong>autant de fois</strong> que nécessaire.</li>
       </ul>
 
-      <h4>Mission posthume</h4>
+      <h4>Mission posthume (mode Cartes)</h4>
       <ul>
         <li>Peut valider <strong>une mission</strong> à la place d'un Crewmate mort.</li>
         <li><em>Une seule fois</em> par partie.</li>
@@ -327,7 +333,7 @@
           <div class="rules-role-card engineer">
             <div class="rules-role-title">INGÉNIEUR</div>
             <div class="rules-role-text">
-              L'<span class="kw-cyan">INGÉNIEUR</span> est un Crewmate spécial aux pouvoirs techniques (réparation des pièces sabotées et mission posthume). Détails dans <strong>Règles spéciales</strong>.
+              L'<span class="kw-cyan">INGÉNIEUR</span> est un Crewmate spécial aux pouvoirs techniques (réparation des sabotages ; mission posthume en mode Cartes). Détails dans <strong>Règles spéciales</strong>.
             </div>
           </div>
 
@@ -366,6 +372,7 @@
           <li>Chaque joueur a <strong>3 missions</strong> sur sa carte : il doit trouver les défis correspondants dans le bâtiment et les réaliser.</li>
           <li><span class="kw-red">Défis rouges</span> : missions situées à l'étage.</li>
           <li><span class="kw-blue">Défis bleus</span> : missions situées au RDC.</li>
+          <li><strong>Mode Téléphones :</strong> le lieu n'est pas indiqué, à chacun de trouver ses défis.</li>
           <li>Les joueurs cochent eux-mêmes leurs missions sur la tablette.</li>
           <li>Les <span class="kw-red">IMPOSTORS</span> font semblant de faire leurs missions : ils peuvent cocher au bluff sur la tablette (leurs missions ne comptent pas dans l'objectif des Crewmates).</li>
         </ul>
@@ -407,7 +414,8 @@
           <li>Fermer les portes d'une pièce.</li>
           <li>Éteindre les lumières.</li>
           <li><strong>Une fois par partie</strong>, effacer <strong>3 cases missions</strong> sur la fiche Quests, avec le bouton Sabotage de la tablette. Jamais pendant un meeting.</li>
-          <li><strong>Saboter une pièce :</strong> retourner la pancarte côté <span class="kw-red">ROUGE</span>. Personne ne peut y entrer pendant 3 minutes, sauf l'<span class="kw-cyan">INGÉNIEUR</span>.</li>
+          <li><strong>Saboter une pièce</strong> (mode Cartes) : retourner la pancarte côté <span class="kw-red">ROUGE</span>. Personne ne peut y entrer pendant 3 minutes, sauf l'<span class="kw-cyan">INGÉNIEUR</span>.</li>
+          <li><strong>Mode Téléphones :</strong> pas de pancarte. L'<span class="kw-cyan">INGÉNIEUR</span> est alerté 1 minute après un sabotage et a 3 minutes pour refaire les missions ; sinon chacun refait les siennes.</li>
         </ul>
         <p class="rules-note">Un seul sabotage de pièce actif à la fois. La salle de Meeting ne peut pas être sabotée.</p>
       </div>
@@ -457,7 +465,7 @@
         <ul class="rules-list cyan">
           <li><strong>Kill :</strong> toucher l'épaule (1 max par Impostor entre deux meetings). Le mort reste sur place, carte face visible, jusqu'à ce qu'on le trouve.</li>
           <li><strong>Sheriff :</strong> 1 balle. Tue un Crewmate : meurt à sa place (la victime devient Sheriff). Tue un Impostor ou le Vampire : désarmé.</li>
-          <li><strong>Pièce sabotée :</strong> pancarte rouge, 3 min d'interdiction. Seul l'Ingénieur peut entrer (10 s pour réparer).</li>
+          <li><strong>Pièce sabotée</strong> (Cartes) : pancarte rouge, 3 min. Seul l'Ingénieur entre (10 s pour réparer). <strong>Téléphones :</strong> il refait les missions (alerte à 1 min, puis 3 min).</li>
           <li><strong>Missions :</strong> les Impostors peuvent cocher au bluff sur la tablette (non comptabilisé). Victoire quand les cases des Crewmates sont cochées (<strong>21</strong> à 8 j · <strong>30</strong> à 12 j · <strong>39</strong> à 16 j).</li>
           <li><strong>Vote :</strong> majorité simple. Égalité = SKIP automatique.</li>
           <li><strong>Buzz :</strong> 3 max par partie, 1 par joueur. Déclenche un Meeting sans mort.</li>

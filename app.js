@@ -1910,14 +1910,14 @@ function buildLivret() {
 
   // 5) Mode Telephones : En partie (p. 10)
   const duringLive = [
-    ['Écran joueur', "Rôle masqué par défaut (« Toucher pour voir »), 3 missions (1 mini-jeu + 2 défis) et barre globale Équipage. Les Impostors (et le Vampire) voient leurs complices et peuvent valider leurs missions au bluff."],
+    ['Écran joueur', "Rôle masqué par défaut (« Toucher pour voir »), 3 missions (1 mini-jeu + 2 défis) et barre globale Équipage. Les Impostors (et le Vampire) voient leurs complices et peuvent valider leurs missions au bluff. Le lieu des défis n'est pas indiqué."],
     ['Barre Équipage', "Visible en direct sur la tablette du MJ. Sur les téléphones, elle ne se met à jour qu'après chaque meeting : impossible de vérifier en direct si un suspect fait vraiment ses quêtes. La victoire par missions reste instantanée."],
     ['Report & Buzz', "Chaque joueur vivant dispose des boutons REPORT et BUZZ (3 Buzz max par partie, 1 par joueur, 60 s de recharge après un Buzz). L'alerte sonore et vibrante s'affiche en plein écran partout et verrouille les missions."],
     ['Meeting', "Le minuteur passe en pause. Après le vote, le MJ élimine si besoin le joueur choisi sur la tablette puis touche Terminer le meeting : le minuteur repart et la barre des téléphones s'actualise."],
     ['Éliminations', "Un joueur éliminé attend 3 minutes avant de devenir Fantôme : ses missions restent masquées et un compte à rebours s'affiche sur son écran. Passé ce délai, il peut finir ses missions en silence."],
-    ['Sabotage', "Une fois éliminé et devenu Fantôme, un Impostor (ou Vampire) peut déclencher le sabotage depuis son téléphone (1 fois par partie, hors meeting) : 3 missions validées sont annulées."],
+    ['Sabotage', "Un Impostor (ou Vampire) fantôme le déclenche sur son téléphone, 1 fois par partie, hors meeting : 3 missions validées sont annulées. 1 min après, l'Ingénieur est alerté et a 3 min pour les refaire ; sinon chacun refait les siennes."],
     ['Ange gardien', "Option. Une fois éliminé, l'Ange choisit secrètement un joueur à bénir sur son téléphone : la tablette MJ affiche aussitôt le nom du joueur protégé pour le prochain vote."],
-    ['Sheriff & Ingénieur', "Mêmes pouvoirs qu'en mode Cartes. Cocher le rond Balle du Sheriff sur la tablette lorsqu'elle est utilisée ; le bouton Voir les rôles permet au MJ de vérifier les rôles en secret."],
+    ['Sheriff & Ingénieur', "Sheriff : comme en mode Cartes, cocher sa balle sur la tablette. Ingénieur : répare les sabotages, sans pièce bloquée ni mission posthume. « Voir les rôles » permet au MJ de vérifier en secret."],
     ['Fin de partie', "Victoire automatique sur la tablette et tous les téléphones (missions, Impostors éliminés, parité ou temps écoulé). Fermer le salon en fin de séance pour effacer les données."],
   ];
   add('Mode Téléphones', 'En partie', `
