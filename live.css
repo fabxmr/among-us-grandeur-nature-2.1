@@ -380,8 +380,6 @@ body.in-live-lobby #tab-live {
 .player-missions.meeting-locked { opacity: .42; filter: grayscale(.85); pointer-events: none; transition: opacity .18s, filter .18s; }
 
 /* Sabotage : mission bloquée, et écran de l'Ingénieur qui répare */
-.player-mission-card.locked { border-style: dashed; border-color: var(--red); }
-.player-mission-card.locked .player-mission-state { color: var(--kw-red); }
 .player-mission-card.repair { border-color: var(--red); }
 .player-repair {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;

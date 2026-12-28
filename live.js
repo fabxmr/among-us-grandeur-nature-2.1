@@ -874,8 +874,8 @@ function liveRepairElapsed() {
   const mt = live.meta.meeting;
   return ((mt && mt.at) || live.db.now()) - r.at;
 }
-const liveRepairOpen = () => Boolean(live.meta && live.meta.repair && live.meta.repair.open && live.meta.sabotage)
-  && liveRepairElapsed() < LIVE_REPAIR_DELAY_MS + LIVE_REPAIR_MS;
+const liveRepairWindow = () => Boolean(live.meta && live.meta.repair && live.meta.repair.open) && liveRepairElapsed() < LIVE_REPAIR_DELAY_MS + LIVE_REPAIR_MS;
+const liveRepairOpen = () => liveRepairWindow() && Boolean(live.meta.sabotage);
 const liveRepairDone = m => Boolean(live.meta && live.meta.repair && live.meta.repair.done && live.meta.repair.done['m' + m]);
 const liveRepairSeconds = () => Math.max(0, Math.ceil((LIVE_REPAIR_DELAY_MS + LIVE_REPAIR_MS - liveRepairElapsed()) / 1000));
 function liveRepairPhase() {
@@ -921,36 +921,41 @@ function liveRepairStatus() {
     : `Ingénieur : ${liveRepairSeconds()} s`;
 }
 
-// Téléphone : mes cases effacées par le sabotage, gardées le temps de l'onglet
-function liveSabotees() {
+// Téléphone : le sabotage reste secret, seul l'Ingénieur le sait. Tant qu'il peut
+// réparer, le joueur voit sa mission faite ; il ne l'apprend que si l'Ingénieur échoue.
+// Gardé le temps de l'onglet : list = mes cases effacées, off = celles que j'ai
+// décochées à l'écran entre-temps (sans rien écrire dans la base).
+const liveStoreKey = prefixe => `${prefixe}${live.code}:${live.db.uid}`;
+function liveStored(prefixe) {
   try {
-    const r = JSON.parse(sessionStorage.getItem(`${LIVE_SABOTEES_KEY}${live.code}:${live.db.uid}`) || 'null');
-    return r && r.game === (live.meta.game || {}).startedAt ? r.list : [];
-  } catch { return []; }
+    const r = JSON.parse(sessionStorage.getItem(liveStoreKey(prefixe)) || 'null');
+    return r && r.game === (live.meta.game || {}).startedAt ? r : {};
+  } catch { return {}; }
 }
-function liveSaveSabotees(list) {
-  try { sessionStorage.setItem(`${LIVE_SABOTEES_KEY}${live.code}:${live.db.uid}`, JSON.stringify({ game: (live.meta.game || {}).startedAt, list })); } catch {}
+function liveStore(prefixe, data) {
+  try { sessionStorage.setItem(liveStoreKey(prefixe), JSON.stringify({ game: (live.meta.game || {}).startedAt, ...data })); } catch {}
 }
-// Une de mes missions reste bloquée tant que l'Ingénieur peut encore la refaire
-const liveMissionLocked = m => liveRepairOpen() && !liveRepairDone(m) && liveSabotees().includes(m);
-// Réparée : je retrouve ma case. Temps écoulé ou Ingénieur éliminé : je peux la refaire.
+const liveSabotees = () => { const r = liveStored(LIVE_SABOTEES_KEY); return { list: r.list || [], off: r.off || [] }; };
+const liveMissionMasked = m => liveRepairWindow() && !liveRepairDone(m) && liveSabotees().list.includes(m);
+const liveMaskedDone = m => liveMissionMasked(m) && !liveSabotees().off.includes(m);
+function liveSetMasked(m, faite) {
+  const { list, off } = liveSabotees();
+  liveStore(LIVE_SABOTEES_KEY, { list, off: faite ? off.filter(x => x !== m) : [...new Set([...off, m])] });
+}
+// Réparée : la case revient sans rien dire. Temps écoulé ou Ingénieur éliminé : le joueur l'apprend.
 function livePlayerRepairSync() {
   if (!live.meta.repair) return;
-  const mine = liveSabotees();
-  if (!mine.length) return;
-  const keep = [], rendues = [], libres = [];
-  mine.forEach(m => {
-    if (liveRepairDone(m)) rendues.push(m);
-    else if (!liveRepairOpen()) libres.push(m);
-    else keep.push(m);
-  });
-  if (!rendues.length && !libres.length) return;
-  liveSaveSabotees(keep);
+  const { list, off } = liveSabotees();
+  if (!list.length) return;
+  const rendues = list.filter(liveRepairDone);
+  const perdues = liveRepairWindow() ? [] : list.filter(m => !liveRepairDone(m));
+  if (!rendues.length && !perdues.length) return;
+  const reste = list.filter(m => !rendues.includes(m) && !perdues.includes(m));
+  liveStore(LIVE_SABOTEES_KEY, { list: reste, off: off.filter(m => reste.includes(m)) });
   rendues.filter(m => !liveTicked(live.myProgress, m))
     .forEach(m => live.db.set(`rooms/${live.code}/progress/${live.db.uid}/m${m}`, true).catch(() => {}));
-  const liste = l => l.map(m => 'N°' + pad2(m)).join(', ');
-  if (rendues.length) liveToast(`Mission ${liste(rendues)} réparée par l'Ingénieur !`);
-  else liveToast(`Tu peux refaire la mission ${liste(libres)}.`);
+  const aRefaire = perdues.filter(m => !liveTicked(live.myProgress, m));
+  if (aRefaire.length) liveToast(`Sabotage ! Refais la mission ${aRefaire.map(m => 'N°' + pad2(m)).join(', ')}.`);
 }
 
 // Écran de l'Ingénieur : compte à rebours et missions à refaire (avec leur étage)
@@ -1034,13 +1039,15 @@ function liveGamePlayers() {
     .sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
 }
 const liveTicked = (prog, m) => !!(prog && prog['m' + m]);
-function liveCrewProgress() {
+// masque : pour la barre des téléphones, qui ne doit pas trahir le sabotage
+function liveCrewProgress(masque = false) {
+  const cachees = masque && liveRepairWindow() ? liveTargets().filter(t => !liveRepairDone(t.m)) : [];
   let done = 0, target = 0;
   Object.entries(live.secrets).forEach(([uid, sec]) => {
     if (isImpostorRole(sec.role)) return;
     const ms = sec.missions || [];
     target += ms.length;
-    done += ms.filter(m => liveTicked(live.progress[uid], m)).length;
+    done += ms.filter(m => liveTicked(live.progress[uid], m) || cachees.some(t => t.uid === uid && t.m === m)).length;
   });
   return { done, target };
 }
@@ -1149,10 +1156,13 @@ async function liveDoSabotage(fromPhone) {
   if (!fromPhone) upd['actions/sabotage'] = { by: live.db.uid, at: live.db.now() };
   chosen.forEach(t => { upd[`progress/${t.uid}/m${t.m}`] = null; });
   const reparable = Boolean(inge && reparables.length);
-  if (reparable) liveSaveTargets(chosen);
+  // La réparation d'abord, à part : les téléphones savent ainsi que la case effacée
+  // reste secrète. Refusée par les règles de la base, le sabotage reste comme avant.
+  if (reparable) {
+    liveSaveTargets(chosen);
+    await live.db.update(`${base}/meta`, { repair: { at: live.db.now(), open: true } }).catch(() => {});
+  }
   await live.db.update(base, upd);
-  // Écriture à part : refusée par les règles de la base, le sabotage reste comme avant
-  if (reparable) await live.db.update(`${base}/meta`, { repair: { at: live.db.now(), open: true } }).catch(() => {});
   liveToast(`Sabotage : ${missions.map(m => 'N°' + pad2(m)).join(', ')} ${reparable ? 'annulées, Ingénieur alerté dans 1 min' : 'à refaire'}.`);
 }
 async function liveMJSabotage() {
@@ -1201,7 +1211,7 @@ function liveAngelSeen() {
 }
 function liveEndMeeting() {
   const mt = live.meta && live.meta.meeting;
-  const upd = { 'meta/meeting': null, 'actions/meeting': null, 'meta/crewProgress': liveCrewProgress() };
+  const upd = { 'meta/meeting': null, 'actions/meeting': null, 'meta/crewProgress': liveCrewProgress(true) };
   // Le minuteur était figé : l'échéance est repoussée de la durée du meeting
   const t = live.meta && live.meta.timer;
   if (mt && mt.at && t && t.endAt) upd['meta/timer'] = { endAt: t.endAt + Math.max(0, live.db.now() - mt.at) };
@@ -1581,11 +1591,15 @@ function livePlayerOnMeta(prev) {
 // Une case effacée sans que le joueur l'ait décochée : c'est un sabotage
 function livePlayerCheckSabotaged(prev) {
   if (!live.meta || live.meta.status !== 'playing' || !live.mySecret) return;
-  const lost = (live.mySecret.missions || []).filter(m => liveTicked(prev, m) && !liveTicked(live.myProgress, m) && live.lastUntick !== m);
+  // Page rechargée : comparer à la dernière progression vue dans cet onglet
+  const avant = Object.keys(prev || {}).length ? prev : liveStored('among-us:vu:').ticks || {};
+  liveStore('among-us:vu:', { ticks: live.myProgress });
+  const lost = (live.mySecret.missions || []).filter(m => liveTicked(avant, m) && !liveTicked(live.myProgress, m) && live.lastUntick !== m);
   live.lastUntick = null;
   if (!lost.length) return;
-  liveSaveSabotees([...new Set([...liveSabotees(), ...lost])]);
-  liveToast(`Sabotage ! Mission ${lost.map(m => 'N°' + pad2(m)).join(', ')} annulée.`);
+  const { list, off } = liveSabotees();
+  liveStore(LIVE_SABOTEES_KEY, { list: [...new Set([...list, ...lost])], off });
+  if (!liveRepairWindow()) liveToast(`Sabotage ! Mission ${lost.map(m => 'N°' + pad2(m)).join(', ')} à refaire.`);
 }
 
 function livePlayerRender() {
@@ -1754,18 +1768,18 @@ function livePlayerGameHTML(me) {
   }
 
   const missionIds = sec.missions || [];
-  const doneCount = missionIds.filter(mi => liveTicked(live.myProgress, mi)).length;
+  const faite = mi => liveTicked(live.myProgress, mi) || liveMaskedDone(mi);
+  const doneCount = missionIds.filter(faite).length;
   const missions = missionIds.map(mi => {
-    const done = liveTicked(live.myProgress, mi);
+    const done = faite(mi);
     // Le lieu n'est pas indiqué : à chacun de trouver ses défis
     const mg = typeof liveMinigameFor === 'function' ? liveMinigameFor(mi) : null;
-    const sabotee = !done && liveMissionLocked(mi);
-    const stateLabel = sabotee ? 'Sabotée' : mg ? mg.title : (done ? 'Faite' : 'À faire');
-    const dis = inMeeting || sabotee ? ' disabled' : '';
+    const stateLabel = mg ? mg.title : (done ? 'Faite' : 'À faire');
+    const dis = inMeeting ? ' disabled' : '';
     const btn = mg && !done
       ? `<button type="button" class="player-mission-btn mg-play-btn" onclick="liveOpenMinigame(${mi})"${dis}>Jouer</button>`
       : `<button type="button" class="player-mission-btn" onclick="livePlayerTick(${mi})"${dis}>${done ? 'Annuler' : 'Fait'}</button>`;
-    return `<div class="player-mission-card${done ? ' done' : ''}${mg ? ' is-mg' : ''}${sabotee ? ' locked' : ''}" data-mission="${mi}">
+    return `<div class="player-mission-card${done ? ' done' : ''}${mg ? ' is-mg' : ''}" data-mission="${mi}">
         <div class="player-mission-num">N°${pad2(mi)}</div>
         <div class="player-mission-info">
           <div class="player-mission-state">${stateLabel}</div>
@@ -1843,7 +1857,8 @@ function liveToggleSecret() {
 function livePlayerTick(m) {
   unlockAlarm();
   const me = live.players && live.db ? live.players[live.db.uid] : null;
-  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0 || liveMissionLocked(m)) return;
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0) return;
+  if (liveMissionMasked(m)) { liveSetMasked(m, !liveMaskedDone(m)); return livePlayerRender(); }
   const path = `rooms/${live.code}/progress/${live.db.uid}/m${m}`;
   if (liveTicked(live.myProgress, m)) { live.lastUntick = m; live.db.remove(path).catch(() => {}); }
   else live.db.set(path, true).catch(() => {});
@@ -1869,12 +1884,17 @@ async function livePlayerMeeting(type) {
 }
 function liveOpenMinigame(m) {
   const me = live.players && live.db ? live.players[live.db.uid] : null;
-  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0 || liveMissionLocked(m) || typeof mgOpen !== 'function') return;
+  if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0 || typeof mgOpen !== 'function') return;
   mgOpen(m, () => liveCompleteMinigame(m));
 }
 function liveCompleteMinigame(m) {
   const me = live.players && live.db ? live.players[live.db.uid] : null;
   if (!live.meta || live.meta.status !== 'playing' || live.meta.meeting || liveGhostWaitMs(me) > 0) return;
+  if (liveMissionMasked(m)) {
+    liveSetMasked(m, true);
+    liveToast(`Mission N°${pad2(m)} validée !`);
+    return livePlayerRender();
+  }
   live.db.set(`rooms/${live.code}/progress/${live.db.uid}/m${m}`, true).catch(() => {});
   const reparee = !((live.mySecret || {}).missions || []).includes(m);
   liveToast(`Mission N°${pad2(m)} ${reparee ? 'réparée' : 'validée'} !`);
