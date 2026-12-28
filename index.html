@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  // Un téléphone arrivé par le QR code (?join=) reste sur l'écran joueur, sans accès
+  // au menu, tant que l'onglet est ouvert. Posé avant l'affichage : le menu
+  // n'apparaît pas, même un instant.
+  try {
+    const salon = new URLSearchParams(location.search).get('join');
+    if (salon !== null) sessionStorage.setItem('among-us:joueur', salon);
+    if (sessionStorage.getItem('among-us:joueur') !== null) document.documentElement.classList.add('joueur');
+  } catch {}
+</script>
 <title>Among Us</title>
 
 <meta name="description" content="Among Us en vrai, de 8 à 16 joueurs : cartes de rôles, règles, défis, fiche Quests et livret à imprimer, suivi de la partie sur tablette.">

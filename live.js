@@ -39,6 +39,7 @@ const LIVE_BUZZ_COOLDOWN_MS = 60 * 1000;             // 60 s d'attente avant un 
 const LIVE_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   // sans I ni O (confondus avec 1 et 0)
 const LIVE_HOST_KEY = 'among-us:live-host:v2';       // dernier salon créé sur cet appareil : { code, key }
 const LIVE_PLAYER_KEY = 'among-us:live-key:';        // + code : clé du salon sur le téléphone (sessionStorage)
+const LIVE_JOINED_KEY = 'among-us:joueur';           // onglet arrivé par le QR code (posé par index.html)
 const LIVE_NAME_BYTES = 48;                          // prénom complété à taille fixe : sa longueur ne se devine pas
 const LIVE_SCAN_TEXT = 'Pour rejoindre une partie, scanne le QR code affiché sur la tablette du maître du jeu avec l\'appareil photo de ton téléphone.';
 
@@ -1264,8 +1265,9 @@ function livePlayerShell(body) {
     ${body}
   </div>`;
 }
-function livePlayerMsg(text, back = true) {
-  livePlayerShell(`<div class="player-card-box live-msg"><p>${text}</p>${back ? `<button type="button" class="btn-chunky small" onclick="liveLeave()">Retour à l'accueil</button>` : ''}</div>`);
+// Aucun écran joueur ne mène au menu : ils scannent le QR code et restent dans le salon
+function livePlayerMsg(text, retry = false) {
+  livePlayerShell(`<div class="player-card-box live-msg"><p>${text}</p>${retry ? '<button type="button" class="btn-chunky small" onclick="location.reload()">Réessayer</button>' : ''}</div>`);
 }
 
 // Le code vient du QR code (?join=CODE) et la clé du salon de la partie #k=
@@ -1276,9 +1278,9 @@ async function livePlayerOpen(code) {
   code = liveCleanCode(code);
   const keyB64 = code.length === 4 ? livePlayerKey(code) : null;
   if (!keyB64) { liveSetURL(''); return livePlayerMsg(LIVE_SCAN_TEXT); }
-  livePlayerMsg('Connexion au salon…', false);
+  livePlayerMsg('Connexion au salon…');
   try { live.db = await liveBackend(); }
-  catch (e) { return livePlayerMsg(liveErrorText(e)); }
+  catch (e) { return livePlayerMsg(liveErrorText(e), true); }
   try { live.keyB64 = keyB64; live.key = await liveImportKey(keyB64); }
   catch { liveForgetPlayerKey(code); liveSetURL(''); return livePlayerMsg(LIVE_SCAN_TEXT); }
   live.code = code;
@@ -1302,7 +1304,6 @@ function liveRenderJoinForm(error) {
       <p class="live-form-hint">Ton prénom seulement, sans ton nom de famille.</p>
       <p class="live-form-error" id="live-join-error"${error ? '' : ' hidden'}>${liveEsc(error)}</p>
       <button type="submit" class="btn-chunky red">Rejoindre</button>
-      <button type="button" class="btn-chunky small" onclick="liveLeave()">Retour à l'accueil</button>
     </form>`);
   const input = document.getElementById('live-name-input');
   if (input && matchMedia('(hover: hover)').matches) input.focus();
@@ -1391,13 +1392,13 @@ function livePlayerCheckSabotaged(prev) {
 function livePlayerRender() {
   if (live.role !== 'player') return;
   const m = live.meta;
-  if (m === undefined || live.players === undefined) return livePlayerMsg('Connexion au salon…', false);
-  if (m === null) { liveUnsubAll(); liveForgetPlayerKey(live.code); return livePlayerMsg('Le salon est fermé. Merci d\'avoir joué.'); }
+  if (m === undefined || live.players === undefined) return livePlayerMsg('Connexion au salon…');
+  if (m === null) { liveUnsubAll(); liveForgetPlayerKey(live.code); return livePlayerMsg('Le salon est fermé. Merci d\'avoir joué.<br>Pour une nouvelle partie, scanne le nouveau QR\u00a0code.'); }
   const me = live.players[live.db.uid];
   if (!me) return liveRenderJoinForm('Tu ne fais plus partie de ce salon.');
   if (m.status === 'lobby') return livePlayerShell(livePlayerLobbyHTML(me));
   if (m.status === 'playing') {
-    if (!live.mySecret) return livePlayerMsg('Une partie est en cours sans toi. Attends la suivante.', false);
+    if (!live.mySecret) return livePlayerMsg('Une partie est en cours sans toi. Attends la suivante.');
     livePlayerShell(livePlayerGameHTML(me));
     liveSyncMeetingOverlay();
     liveSyncGhostTimer(me);
@@ -1700,7 +1701,9 @@ async function livePlayerQuit() {
   liveUnsubAll();
   liveForgetPlayerKey(live.code);
   try { await live.db.remove(path); } catch {}
-  liveLeave();
+  liveReset('player');
+  releaseWakeLock();
+  livePlayerMsg('Tu as quitté le salon.<br>Pour revenir, scanne à nouveau le QR\u00a0code.');
 }
 
 // ═══════════════════════════════════════════════════
@@ -1708,14 +1711,16 @@ async function livePlayerQuit() {
 // ═══════════════════════════════════════════════════
 (function liveBoot() {
   if (IS_PRINT_FRAME || (typeof IS_DEV_FRAME !== 'undefined' && IS_DEV_FRAME)) return;
-  const join = URL_PARAMS.get('join'), salon = URL_PARAMS.get('salon');
+  let join = URL_PARAMS.get('join');
+  const salon = URL_PARAMS.get('salon');
   // La clé du salon est gardée pour cet onglet, puis retirée de l'adresse
   const hk = /^#k=([A-Za-z0-9_-]{22})$/.exec(location.hash);
   if (hk) {
     if (join && liveCleanCode(join).length === 4) { try { sessionStorage.setItem(LIVE_PLAYER_KEY + liveCleanCode(join), hk[1]); } catch {} }
     try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   }
-  if (join) livePlayerOpen(join);
+  if (join === null) { try { join = sessionStorage.getItem(LIVE_JOINED_KEY); } catch {} }
+  if (join !== null) livePlayerOpen(join);
   else if (salon) liveHostResume(String(salon).toUpperCase());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && live.meta && live.meta.status === 'playing') requestWakeLock();

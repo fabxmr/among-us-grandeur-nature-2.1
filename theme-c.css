@@ -92,6 +92,8 @@ body {
 }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 h1, h2, h3, h4, p { margin: 0; }
+/* Téléphone arrivé par le QR code (classe posée par index.html) : rien que l'écran joueur */
+html.joueur .section:not(#tab-player), html.joueur nav.tabs { display: none !important; }
 
 .section { display: none; max-width: 1240px; margin: 0 auto; padding: 24px 20px 56px; }
 .section.active { display: block; }
